@@ -1,7 +1,7 @@
 """Command-line chat interface.
 
-Interactive:  python -m bookfinder --user asha
-Scripted:     python -m bookfinder --user asha --script scenarios/UC1_semantic_search.txt
+Interactive:  python -m bookfinder --user hari
+Scripted:     python -m bookfinder --user hari --script scenarios/UC1_semantic_search.txt
 In a script, one user message per line; '#' lines are comments; '::new_session' starts a fresh
 session for the same user (to demonstrate long-term memory); '::reset_user' clears saved preferences.
 """
@@ -20,7 +20,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="bookfinder", description="Semantic Library Book Finder")
     ap.add_argument("--user", default="guest", help="user id for long-term preference memory")
     ap.add_argument("--script", type=Path, help="run user turns from a text file instead of the keyboard")
-    ap.add_argument("--encoder", choices=["auto", "minilm", "spacy"], help="override BF_ENCODER")
+    ap.add_argument("--encoder", choices=["auto", "minilm", "hf-api", "spacy"], help="override BF_ENCODER")
     ap.add_argument("--rebuild-index", action="store_true", help="force re-embedding the catalogue")
     ap.add_argument("--reset-user", action="store_true", help="delete this user's saved preferences first")
     ap.add_argument("--log", type=Path, help="JSONL trace log path (default logs/conversation.jsonl)")

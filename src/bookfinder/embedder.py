@@ -60,6 +60,31 @@ class MiniLMEncoder:
         return np.asarray(vecs, dtype="float32")
 
 
+class HFApiEncoder(MiniLMEncoder):
+    """Same model, but embeddings are computed by the Hugging Face Inference API (no local download).
+
+    Needs a token in the HF_TOKEN environment variable. Vectors are L2-normalised locally.
+    """
+    name = "hf-api"
+
+    def __init__(self, model_name: str):
+        import os
+        from huggingface_hub import InferenceClient
+        token = os.getenv("HF_TOKEN") or os.getenv("HUGGINGFACEHUB_API_TOKEN")
+        if not token:
+            raise RuntimeError("HF_TOKEN environment variable is not set")
+        self.model_name = model_name
+        self.client = InferenceClient(model=model_name, token=token)
+        self.dim = int(self.encode(["dimension probe"]).shape[1])
+
+    def encode(self, texts: list[str]) -> np.ndarray:
+        vecs = self.client.feature_extraction(texts)
+        arr = np.asarray(vecs, dtype="float32")
+        if arr.ndim == 1:
+            arr = arr[None, :]
+        return _l2_normalise(arr)
+
+
 class SpacyVectorEncoder:
     """Offline fallback: SIF-style sentence vectors from spaCy word vectors.
 
@@ -168,8 +193,12 @@ class SpacyVectorEncoder:
 
 
 def load_encoder(preference: str, model_name: str):
-    """preference: 'auto' | 'minilm' | 'spacy'."""
+    """preference: 'auto' | 'minilm' | 'hf-api' | 'spacy'."""
     preference = preference.lower()
+    if preference == "hf-api":
+        enc = HFApiEncoder(model_name)
+        log.info("Using Hugging Face Inference API for %s", model_name)
+        return enc
     if preference in ("auto", "minilm"):
         try:
             enc = MiniLMEncoder(model_name)

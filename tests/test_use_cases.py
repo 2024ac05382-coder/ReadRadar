@@ -55,11 +55,11 @@ def test_T03b_memory_resolves_ambiguity_without_asking(make_agent, fake_index):
 
 def test_T04_uc4_preferences_persist_across_sessions(make_agent, tmp_path):
     db = tmp_path / "persist.sqlite"
-    a = make_agent(user="asha", db=db)
+    a = make_agent(user="hari", db=db)
     r = a.handle("I love fantasy and my favourite author is Adaeze Okafor")
     assert r.action == "set_pref"
     # brand-new agent object = new process/session, same SQLite file
-    b = make_agent(user="asha", db=db)
+    b = make_agent(user="hari", db=db)
     assert b.state.last_query is None                       # short-term memory is empty
     r = b.handle("what do you remember about me?")
     assert "Fantasy" in r.text and "Adaeze Okafor" in r.text

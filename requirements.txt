@@ -3,3 +3,4 @@ faiss-cpu>=1.8
 sentence-transformers>=2.7
 numpy>=1.24
 pytest>=7.4
+huggingface_hub>=0.23

@@ -1,0 +1,6 @@
+.env
+index/
+logs/
+__pycache__/
+.venv/
+*.sqlite

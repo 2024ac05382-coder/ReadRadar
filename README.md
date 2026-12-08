@@ -12,6 +12,25 @@ preferred genres and authors** across sessions.
 | **L5 Memory** (selected capability 1) | `memory.py` - in-session `SessionState` + persistent SQLite `PreferenceStore` |
 | **L6 Semantic retrieval** (selected capability 2) | `embedder.py`, `index.py` - sentence-transformers + FAISS |
 
+## Basic Flow
+
+```mermaid
+flowchart TD
+    A([User types a message]) --> B[Validate input]
+    B --> C[NLU: detect intent and slots]
+    C --> D[Memory: read session + saved preferences]
+    D --> E[Semantic search: embed query, FAISS match, apply filters]
+    E --> F{Request vague or ambiguous?}
+    F -- Yes --> G[Ask a clarifying question]
+    F -- No --> H[Re-rank by user preferences]
+    H --> I[Validate results]
+    I --> J[Build reply]
+    G --> K
+    J --> K[Memory: update session + preferences]
+    K --> L[Write trace log]
+    L --> M([Show reply to user])
+```
+
 ## Architecture
 
 ![architecture](docs/architecture.png)
@@ -42,11 +61,26 @@ pip install -e .                                         # optional; otherwise u
 
 ## Run
 ```bash
-python -m bookfinder --user asha                 # interactive chat (PYTHONPATH=src if not installed)
-python -m bookfinder --user asha --script scenarios/UC4_preference_memory_across_sessions.txt
+python -m bookfinder --user hari                 # interactive chat (PYTHONPATH=src if not installed)
+python -m bookfinder --user hari --script scenarios/UC4_preference_memory_across_sessions.txt
 python -m bookfinder --encoder spacy             # force offline fallback encoder
 python -m bookfinder --rebuild-index             # re-embed catalogue after editing data/books.csv
+python -m bookfinder --encoder hf-api            # use the Hugging Face Inference API (needs HF_TOKEN)
 ```
+
+### Using the Hugging Face API (optional)
+By default the model runs locally. To compute embeddings through the Hugging Face Inference API instead
+(no local model download), create a token at <https://huggingface.co/settings/tokens> and set it as an
+environment variable. Never commit the token to the repo.
+```bash
+export HF_TOKEN=<your token>                     # Windows PowerShell: $env:HF_TOKEN="<your token>"
+python -m bookfinder --user hari --encoder hf-api
+```
+You can also set `BF_ENCODER=hf-api` instead of passing the flag, and `BF_MODEL` to choose a different
+Hugging Face model. The free API may be rate-limited; the first `hf-api` run builds its own index.
+See `.env.example` for the available variables.
+
+### Index
 The first run builds the FAISS index in `index/` (about 1 s); later runs load it. If the catalogue
 changes or the index file is corrupt, it is rebuilt automatically.
 
