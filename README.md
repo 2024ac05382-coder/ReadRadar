@@ -61,12 +61,22 @@ pip install -e .                                         # optional; otherwise u
 
 ## Run
 ```bash
-python -m bookfinder --user hari                 # interactive chat (PYTHONPATH=src if not installed)
+python -m bookfinder                             # asks for your username in the terminal
+python -m bookfinder --user hari                 # skip the prompt; interactive chat (PYTHONPATH=src if not installed)
 python -m bookfinder --user hari --script scenarios/UC4_preference_memory_across_sessions.txt
 python -m bookfinder --encoder spacy             # force offline fallback encoder
 python -m bookfinder --rebuild-index             # re-embed catalogue after editing data/books.csv
 python -m bookfinder --encoder hf-api            # use the Hugging Face Inference API (needs HF_TOKEN)
 ```
+
+### Web UI
+A browser chat interface (Gradio) with a username box and a chat window:
+```bash
+pip install -r requirements.txt                  # includes gradio
+python -m bookfinder.web                         # open http://127.0.0.1:7860  (PYTHONPATH=src if not installed)
+python -m bookfinder.web --encoder hf-api --port 8000
+```
+Enter a username (saved preferences follow it), then chat. "Switch user" returns to the login box.
 
 ### Using the Hugging Face API (optional)
 By default the model runs locally. To compute embeddings through the Hugging Face Inference API instead

@@ -1,6 +1,7 @@
 """Command-line chat interface.
 
-Interactive:  python -m bookfinder --user hari
+Interactive:  python -m bookfinder            (asks for your username)
+              python -m bookfinder --user hari
 Scripted:     python -m bookfinder --user hari --script scenarios/UC1_semantic_search.txt
 In a script, one user message per line; '#' lines are comments; '::new_session' starts a fresh
 session for the same user (to demonstrate long-term memory); '::reset_user' clears saved preferences.
@@ -18,7 +19,7 @@ from .config import Settings
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="bookfinder", description="Semantic Library Book Finder")
-    ap.add_argument("--user", default="guest", help="user id for long-term preference memory")
+    ap.add_argument("--user", help="user id for long-term preference memory (asked in the terminal if omitted)")
     ap.add_argument("--script", type=Path, help="run user turns from a text file instead of the keyboard")
     ap.add_argument("--encoder", choices=["auto", "minilm", "hf-api", "spacy"], help="override BF_ENCODER")
     ap.add_argument("--rebuild-index", action="store_true", help="force re-embedding the catalogue")
@@ -29,6 +30,8 @@ def main(argv: list[str] | None = None) -> int:
 
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING,
                         format="%(levelname)s %(name)s: %(message)s")
+    if not args.user:
+        args.user = "guest" if args.script else ask_username()
     s = Settings()
     if args.encoder:
         s.encoder = args.encoder
@@ -65,6 +68,22 @@ def main(argv: list[str] | None = None) -> int:
         if reply.action == "quit":
             break
     return 0
+
+
+def ask_username() -> str:
+    """Prompt for a user id in the terminal; letters, digits, '_' and '-' only (max 32 chars)."""
+    print("Welcome to the Semantic Library Book Finder!")
+    while True:
+        try:
+            name = input("Enter your username (press Enter for 'guest'): ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return "guest"
+        if not name:
+            return "guest"
+        if len(name) <= 32 and all(c.isalnum() or c in "_-" for c in name):
+            return name.lower()
+        print("Please use only letters, numbers, '_' or '-' (max 32 characters).")
 
 
 def turn(agent, text: str, echo: bool = True):

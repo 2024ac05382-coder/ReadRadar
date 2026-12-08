@@ -13,6 +13,7 @@ src/bookfinder/memory.py
 src/bookfinder/nlu.py
 src/bookfinder/responder.py
 src/bookfinder/validation.py
+src/bookfinder/web.py
 src/bookfinder.egg-info/PKG-INFO
 src/bookfinder.egg-info/SOURCES.txt
 src/bookfinder.egg-info/dependency_links.txt
