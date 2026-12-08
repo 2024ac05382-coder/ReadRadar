@@ -1,2 +1,102 @@
-# ReadRadar
-This is ai conversational agent  which helps to find the book depending up on. the keywords in a library
+# Semantic Library Book Finder (P9)
+
+Conversational AI (S1-26_AIMLCZG521) - Assignment 1, Phase I - Group `<ID>`
+
+A command-line conversational assistant that searches a library catalogue **by meaning**,
+**asks clarifying questions** when a request is vague or ambiguous, and **remembers each user's
+preferred genres and authors** across sessions.
+
+| Syllabus | Where it lives |
+|---|---|
+| L1-L3 conversation workflow, controlled output | `nlu.py`, `dialogue.py`, `responder.py`, `validation.py` |
+| **L5 Memory** (selected capability 1) | `memory.py` - in-session `SessionState` + persistent SQLite `PreferenceStore` |
+| **L6 Semantic retrieval** (selected capability 2) | `embedder.py`, `index.py` - sentence-transformers + FAISS |
+
+## Architecture
+
+![architecture](docs/architecture.png)
+
+Per-turn decision flow, showing where state is read and written: [docs/decision_flow.png](docs/decision_flow.png)
+
+```
+user text -> validate_input -> NLU.parse (intent, slots) -> orchestrator
+   -> [memory: read SessionState + PreferenceStore]
+   -> [retrieval: encode query -> FAISS cosine search -> metadata filters -> preference re-rank]
+   -> clarify? (vague / low confidence / ambiguous) -> validate_hits -> template reply
+   -> [memory: update session + preferences] -> JSONL trace log
+```
+
+## Prerequisites
+- Python 3.10+ (tested on 3.13), CPU only, ~1 GB RAM
+- Internet on first run to download `all-MiniLM-L6-v2` (~90 MB) from Hugging Face.
+  No API keys or paid services.
+- Offline machines can use the fallback encoder (`requirements-offline.txt`).
+
+## Setup
+```bash
+git clone <repo-url> && cd bookfinder
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt                          # or requirements-offline.txt
+pip install -e .                                         # optional; otherwise use PYTHONPATH=src
+```
+
+## Run
+```bash
+python -m bookfinder --user asha                 # interactive chat (PYTHONPATH=src if not installed)
+python -m bookfinder --user asha --script scenarios/UC4_preference_memory_across_sessions.txt
+python -m bookfinder --encoder spacy             # force offline fallback encoder
+python -m bookfinder --rebuild-index             # re-embed catalogue after editing data/books.csv
+```
+The first run builds the FAISS index in `index/` (about 1 s); later runs load it. If the catalogue
+changes or the index file is corrupt, it is rebuilt automatically.
+
+### Example input / output
+```text
+You: a cozy whodunit on a tea plantation
+Bot: Here's what I found:
+1. Poison in the Tea Garden - Anjali Menon (Mystery, 2020, 276 pp)  [match 0.53]
+   why: mentions 'cozy', 'tea'
+...
+You: suggest me a good book
+Bot: Happy to help! To narrow it down, what are you in the mood for? ...
+You: I love fantasy and my favourite author is Adaeze Okafor
+Bot: Got it - I'll remember that you like Fantasy and you like Adaeze Okafor. ...
+```
+Useful commands inside the chat: `more`, `tell me about #2`, `only after 2020`, `not horror`,
+`shorter please`, `what do you remember about me?`, `forget my preferences`, `help`, `quit`.
+
+## Tests and evidence
+```bash
+python -m pytest -v                                     # 28 tests: use cases, negative/edge, units
+python scripts/run_scenarios.py                         # regenerates evidence/transcripts + logs
+python scripts/eval_retrieval.py --out evidence/retrieval_eval.md   # Hit@1/Hit@3/MRR on 32 queries
+```
+See `evidence/README.md`. Each evidence file states which encoder produced it.
+
+## Repository layout
+```
+src/bookfinder/   config, catalogue, embedder, index, memory, nlu, dialogue, responder, validation, cli, app
+data/books.csv    60 synthetic books (12 genres; invented titles, authors and descriptions)
+scenarios/        scripted conversations for the use cases (UC1-UC6, NEG)
+tests/            pytest suite (T01-T07, N01-N09, unit tests)
+eval/             labelled retrieval queries
+scripts/          run_scenarios.py, eval_retrieval.py
+docs/             architecture diagrams (.dot source, .png, .svg)
+evidence/         generated transcripts, logs, test results, retrieval evaluation
+report/           technical report PDF
+```
+
+## Limitations (Phase I)
+- Rule-based NLU: unusual phrasings of follow-ups (e.g. "the one about the witch") are not resolved.
+- Similarity thresholds (low confidence, ambiguity) are per-encoder constants calibrated on a
+  60-book catalogue; they need re-tuning for a larger catalogue.
+- The offline fallback encoder needs some word overlap; pure paraphrases (Hit@3 6/8) are weaker than with MiniLM.
+- English only; no reservations (out of scope; planned for Phase II with hybrid BM25 + vector search).
+- Single-user CLI; the SQLite store is not designed for concurrent writers.
+
+## Team ownership
+See `CONTRIBUTIONS.md`.
+
+## Data and safety
+All catalogue entries are synthetic. No personal data, credentials or external actions.
+Memory stores only genre/author preferences under a user-chosen id; `forget my preferences` deletes them.
