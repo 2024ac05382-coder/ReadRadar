@@ -1,0 +1,80 @@
+"""Command-line chat interface.
+
+Interactive:  python -m bookfinder --user asha
+Scripted:     python -m bookfinder --user asha --script scenarios/UC1_semantic_search.txt
+In a script, one user message per line; '#' lines are comments; '::new_session' starts a fresh
+session for the same user (to demonstrate long-term memory); '::reset_user' clears saved preferences.
+"""
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+from pathlib import Path
+
+from .app import build_agent
+from .config import Settings
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="bookfinder", description="Semantic Library Book Finder")
+    ap.add_argument("--user", default="guest", help="user id for long-term preference memory")
+    ap.add_argument("--script", type=Path, help="run user turns from a text file instead of the keyboard")
+    ap.add_argument("--encoder", choices=["auto", "minilm", "spacy"], help="override BF_ENCODER")
+    ap.add_argument("--rebuild-index", action="store_true", help="force re-embedding the catalogue")
+    ap.add_argument("--reset-user", action="store_true", help="delete this user's saved preferences first")
+    ap.add_argument("--log", type=Path, help="JSONL trace log path (default logs/conversation.jsonl)")
+    ap.add_argument("--verbose", action="store_true")
+    args = ap.parse_args(argv)
+
+    logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING,
+                        format="%(levelname)s %(name)s: %(message)s")
+    s = Settings()
+    if args.encoder:
+        s.encoder = args.encoder
+    agent = build_agent(args.user, s, rebuild=args.rebuild_index, log_path=args.log or s.log_path)
+    if args.reset_user:
+        agent.store.forget(args.user)
+
+    print(f"[Semantic Library Book Finder | user={args.user} | encoder={agent.index.encoder.name} | "
+          f"{len(agent.catalogue)} books | session={agent.session_id}]")
+    print("Type 'help' for examples, 'quit' to exit.\n")
+
+    if args.script:
+        lines = args.script.read_text(encoding="utf-8").splitlines()
+        for line in lines:
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+            if line.strip() == "::new_session":
+                agent.new_session()
+                print(f"--- new session started (session={agent.session_id}); short-term memory cleared ---\n")
+                continue
+            if line.strip() == "::reset_user":
+                agent.store.forget(args.user)
+                continue
+            turn(agent, line.rstrip("\n"))
+        return 0
+
+    while True:
+        try:
+            text = input("You: ")
+        except (EOFError, KeyboardInterrupt):
+            print()
+            break
+        reply = turn(agent, text, echo=False)
+        if reply.action == "quit":
+            break
+    return 0
+
+
+def turn(agent, text: str, echo: bool = True):
+    if echo:
+        print(f"You: {text}")
+    reply = agent.handle(text)
+    print(f"Bot: {reply.text}")
+    print(f"     <action={reply.action} | {reply.data.get('latency_ms')} ms>\n")
+    return reply
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,36 @@
+"""Central configuration. Every value can be overridden with an environment variable (see .env.example)."""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _env(name: str, default: str) -> str:
+    return os.getenv(name, default)
+
+
+@dataclass
+class Settings:
+    catalogue_path: Path = field(default_factory=lambda: Path(_env("BF_CATALOGUE", str(ROOT / "data" / "books.csv"))))
+    index_dir: Path = field(default_factory=lambda: Path(_env("BF_INDEX_DIR", str(ROOT / "index"))))
+    memory_db: Path = field(default_factory=lambda: Path(_env("BF_MEMORY_DB", str(ROOT / "data" / "memory.sqlite"))))
+    log_path: Path = field(default_factory=lambda: Path(_env("BF_LOG", str(ROOT / "logs" / "conversation.jsonl"))))
+
+    # Encoder: "auto" tries sentence-transformers MiniLM first, then the offline spaCy fallback.
+    encoder: str = field(default_factory=lambda: _env("BF_ENCODER", "auto"))
+    model_name: str = field(default_factory=lambda: _env("BF_MODEL", "sentence-transformers/all-MiniLM-L6-v2"))
+
+    top_k: int = 3                 # books shown per answer
+    ambiguity_window: int = 5      # top-N hits inspected for genre ambiguity
+    ambiguity_min_genres: int = 3  # >= this many genres among near-tied hits => ask a clarifying question
+    max_input_chars: int = 500     # input validation limit
+    history_turns: int = 20        # short-term memory size (turns kept in session)
+
+    # Personalisation (L5): small additive boosts so relevance still dominates.
+    genre_boost: float = 0.05
+    author_boost: float = 0.08
+    implicit_weight: float = 0.5   # weight added when the user opens a book's details
+    explicit_weight: float = 2.0   # weight for an explicitly stated preference

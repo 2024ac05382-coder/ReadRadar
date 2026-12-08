@@ -1,0 +1,6 @@
+# UC3 - Ambiguous request: near-tied hits from >=3 genres -> bot asks which genre (L6 + L1-L3).
+# Note: whether a query is ambiguous depends on the encoder's scores; tests/test_use_cases.py::T03
+# verifies the same logic deterministically with a fixed-score encoder.
+a book about winter and snow
+2
+only after 2020

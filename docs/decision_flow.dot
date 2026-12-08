@@ -1,0 +1,50 @@
+digraph flow {
+  graph [rankdir=TB, fontname="Helvetica", nodesep=0.3, ranksep=0.32, pad=0.3,
+         label="Figure 2 - Component-level decision flow for one turn (S = SessionState, P = PreferenceStore)", labelloc=t, fontsize=14];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, fillcolor="#F4F6F8", color="#5B6770"];
+  edge  [fontname="Helvetica", fontsize=9, color="#5B6770"];
+
+  in   [label="User message", shape=oval, fillcolor="#FFFFFF"];
+  v    [label="validate_input()", shape=diamond, fillcolor="#FFF7E6"];
+  rej  [label="Error reply\n(not stored in history)", fillcolor="#FDECEA"];
+  p    [label="NLU.parse(): intent + slots\nS: append user turn  [WRITE S]"];
+  pend [label="S.pending clarification?  [READ S]", shape=diamond, fillcolor="#FFF7E6"];
+  res  [label="Resolve answer\n(number / genre / 'any')\nclear S.pending  [WRITE S]"];
+  route[label="Route by intent", shape=diamond, fillcolor="#FFF7E6"];
+  simple [label="greet / help / show_prefs / forget\nreserve (out of scope) / quit\n[READ or DELETE P]"];
+  setp [label="set_pref: store like/dislike\n[WRITE P explicit, weight 2.0]"];
+  det  [label="details: pick by ordinal/title  [READ S]\nimplicit interest +0.5  [WRITE P]"];
+  more [label="more: last query + filters\nexclude shown ids  [READ S]"];
+  ref  [label="refine: merge new slots into\nlast filters/query  [READ S]"];
+  srch [label="search: build Filters from slots"];
+  prof [label="Load profile  [READ P]\nadd remembered dislikes to Filters"];
+  vague[label="Vague? (<2 content words,\nno genre/author)", shape=diamond, fillcolor="#FFF7E6"];
+  usep [label="Use saved likes as\nquery + genre filter"];
+  askt [label="ASK: 'what are you in the mood for?'\nS.pending = need_topic  [WRITE S]", fillcolor="#FCEFD9"];
+  ret  [label="FAISS search (cosine) + filters\npersonalise: +genre/author boost from P", fillcolor="#E3EEFA"];
+  none [label="No hits -> explain which\nconstraints to relax"];
+  low  [label="Top score below threshold?", shape=diamond, fillcolor="#FFF7E6"];
+  askr [label="ASK to rephrase (show closest)\nS.pending = rephrase", fillcolor="#FCEFD9"];
+  amb  [label=">=3 genres among near-tied hits?", shape=diamond, fillcolor="#FFF7E6"];
+  auto [label="Liked genre among them?\n-> pick it, say why  [READ P]"];
+  askg [label="ASK: '(1) A, (2) B, (3) C?'\nS.pending = genre_choice  [WRITE S]", fillcolor="#FCEFD9"];
+  outv [label="validate_hits(): real IDs, unique,\nnot blocked, <= 3; label weak hits"];
+  upd  [label="Update S: last query, filters,\nresults, shown ids  [WRITE S]"];
+  out  [label="Template reply + trace log", shape=oval, fillcolor="#FFFFFF"];
+
+  in -> v; v -> rej [label="invalid"]; v -> p [label="ok"];
+  p -> pend; pend -> res [label="yes"]; pend -> route [label="no / user moved on"];
+  res -> ret;
+  route -> simple; route -> setp; route -> det; route -> more; route -> ref; route -> srch [label="default"];
+  setp -> srch [label="if it also asks\nfor books", style=dashed];
+  srch -> prof; more -> prof; ref -> prof;
+  prof -> vague; vague -> usep [label="yes, has likes"]; vague -> askt [label="yes, no likes"]; vague -> ret [label="no"];
+  usep -> ret;
+  ret -> none [label="0 hits"]; ret -> low;
+  low -> askr [label="yes"]; low -> amb [label="no"];
+  amb -> auto [label="yes"]; amb -> outv [label="no"];
+  auto -> askg [label="no"]; auto -> outv [label="yes"];
+  outv -> upd -> out;
+  rej -> out [style=dashed]; simple -> out [style=dashed]; det -> out [style=dashed];
+  askt -> out [style=dashed]; askr -> out [style=dashed]; askg -> out [style=dashed]; none -> out [style=dashed];
+}

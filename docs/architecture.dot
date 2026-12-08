@@ -1,0 +1,41 @@
+digraph arch {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, nodesep=0.35, ranksep=0.5, pad=0.3,
+         label="Figure 1 - Overall architecture: Semantic Library Book Finder (P9)", labelloc=t, fontsize=14];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, fillcolor="#F4F6F8", color="#5B6770"];
+  edge  [fontname="Helvetica", fontsize=9, color="#5B6770"];
+
+  user [label="User\n(CLI: python -m bookfinder)", shape=oval, fillcolor="#FFFFFF"];
+
+  subgraph cluster_l13 { label="L1-L3  Conversation workflow & controlled output"; style="rounded,dashed"; color="#8A6D3B"; fontsize=10;
+    val  [label="Input validation\nvalidation.py\n(empty / >500 chars / no text)"];
+    nlu  [label="Preprocessing + NLU\nnlu.py\nintent + slots (genre, author,\nnegation, year, pages, ordinal)"];
+    orch [label="Dialogue orchestrator\ndialogue.py\ngoal/action loop", fillcolor="#FCEFD9"];
+    outv [label="Output validation\nvalidation.py\n(real IDs, no dupes,\nno blocked, <= k)"];
+    resp [label="Template responder\nresponder.py\n(results + 'why', clarify,\nerrors)"];
+  }
+  subgraph cluster_l5 { label="L5  Memory"; style="rounded,dashed"; color="#2E7D32"; fontsize=10;
+    sess [label="Short-term SessionState (RAM)\nhistory, last query + filters,\nlast results, shown ids,\npending clarification", fillcolor="#E5F3E6"];
+    pref [label="Long-term PreferenceStore\nSQLite data/memory.sqlite\nliked / disliked genres & authors\nweight + explicit|implicit", fillcolor="#E5F3E6", shape=cylinder];
+  }
+  subgraph cluster_l6 { label="L6  Semantic retrieval"; style="rounded,dashed"; color="#1565C0"; fontsize=10;
+    enc  [label="Encoder (embedder.py)\nall-MiniLM-L6-v2 (384-d)\n[offline fallback: spaCy SIF + TF-IDF]", fillcolor="#E3EEFA"];
+    faiss[label="FAISS IndexFlatIP\nindex.py  (cosine)\n+ metadata filters", fillcolor="#E3EEFA", shape=cylinder];
+    cat  [label="Catalogue\ndata/books.csv\n60 synthetic books", shape=note, fillcolor="#FFFFFF"];
+  }
+  log [label="Trace log\nlogs/*.jsonl\n(intent, slots, hits,\nmemory R/W, latency)", shape=note, fillcolor="#FFFFFF"];
+
+  user -> val [label="text"];
+  val -> nlu [label="clean text"];
+  val -> resp [label="reject", style=dashed];
+  nlu -> orch [label="Parse(intent, slots,\ncontent tokens)"];
+  orch -> sess [label="read/update", dir=both, color="#2E7D32"];
+  orch -> pref [label="read profile /\nwrite prefs", dir=both, color="#2E7D32"];
+  orch -> faiss [label="query + Filters", color="#1565C0"];
+  faiss -> orch [label="Hits(score)", color="#1565C0"];
+  enc -> faiss [label="query vector"];
+  cat -> enc [label="index build\n(once, cached)", style=dashed];
+  orch -> outv [label="re-ranked hits\n(+memory boost)"];
+  outv -> resp;
+  resp -> user [label="reply"];
+  orch -> log [style=dotted];
+}

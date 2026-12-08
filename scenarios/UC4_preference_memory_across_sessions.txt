@@ -1,0 +1,7 @@
+# UC4 - Long-term memory (L5): preferences stored, then recalled and applied in a NEW session
+I love fantasy and my favourite author is Adaeze Okafor
+recommend something
+::new_session
+hi
+what do you remember about me?
+something to read tonight

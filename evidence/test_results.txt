@@ -1,0 +1,39 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0 -- /usr/local/bin/python3
+rootdir: /home/claude/bookfinder
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.15.1, platformdirs-4.13.5
+collecting ... collected 28 items
+
+tests/test_negative_edge.py::test_N01_empty_and_whitespace_input PASSED  [  3%]
+tests/test_negative_edge.py::test_N02_overlong_and_symbol_only_input PASSED [  7%]
+tests/test_negative_edge.py::test_N03_retrieval_failure_is_handled_and_recoverable PASSED [ 10%]
+tests/test_negative_edge.py::test_N04_corrupt_index_file_is_rebuilt PASSED [ 14%]
+tests/test_negative_edge.py::test_N05_bad_references_to_results PASSED   [ 17%]
+tests/test_negative_edge.py::test_N06_out_of_scope_reservation PASSED    [ 21%]
+tests/test_negative_edge.py::test_N07_gibberish_gets_low_confidence_clarification PASSED [ 25%]
+tests/test_negative_edge.py::test_N08_impossible_constraints_give_no_match PASSED [ 28%]
+tests/test_negative_edge.py::test_N09_forget_preferences PASSED          [ 32%]
+tests/test_units.py::test_genre_slots_and_negation[some sci-fi please-genres0-excl0] PASSED [ 35%]
+tests/test_units.py::test_genre_slots_and_negation[a whodunit-genres1-excl1] PASSED [ 39%]
+tests/test_units.py::test_genre_slots_and_negation[anything but not horror-genres2-excl2] PASSED [ 42%]
+tests/test_units.py::test_genre_slots_and_negation[I don't like romance-genres3-excl3] PASSED [ 46%]
+tests/test_units.py::test_genre_slots_and_negation[kids books about dinosaurs-genres4-excl4] PASSED [ 50%]
+tests/test_units.py::test_author_full_surname_and_typo PASSED            [ 53%]
+tests/test_units.py::test_year_and_length_slots PASSED                   [ 57%]
+tests/test_units.py::test_intents PASSED                                 [ 60%]
+tests/test_units.py::test_vague_request_has_few_content_tokens PASSED    [ 64%]
+tests/test_units.py::test_implicit_interest_never_overrides_explicit_dislike PASSED [ 67%]
+tests/test_units.py::test_output_validation_drops_bad_hits PASSED        [ 71%]
+tests/test_use_cases.py::test_T01_uc1_semantic_search_by_meaning PASSED  [ 75%]
+tests/test_use_cases.py::test_T02_uc2_vague_request_triggers_clarifying_question PASSED [ 78%]
+tests/test_use_cases.py::test_T03_uc3_ambiguous_request_asks_which_genre PASSED [ 82%]
+tests/test_use_cases.py::test_T03b_memory_resolves_ambiguity_without_asking PASSED [ 85%]
+tests/test_use_cases.py::test_T04_uc4_preferences_persist_across_sessions PASSED [ 89%]
+tests/test_use_cases.py::test_T05_uc5_multi_turn_refinement_keeps_context PASSED [ 92%]
+tests/test_use_cases.py::test_T06_uc6_disliked_genre_is_filtered PASSED  [ 96%]
+tests/test_use_cases.py::test_T07_retrieval_quality_meets_success_criterion PASSED [100%]
+
+---- generated xml file: /home/claude/bookfinder/evidence/test_results.xml -----
+============================== 28 passed in 5.05s ==============================
