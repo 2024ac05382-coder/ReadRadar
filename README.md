@@ -65,9 +65,22 @@ python -m bookfinder                             # asks for your username in the
 python -m bookfinder --user hari                 # skip the prompt; interactive chat (PYTHONPATH=src if not installed)
 python -m bookfinder --user hari --script scenarios/UC4_preference_memory_across_sessions.txt
 python -m bookfinder --encoder spacy             # force offline fallback encoder
-python -m bookfinder --rebuild-index             # re-embed catalogue after editing data/books.csv
 python -m bookfinder --encoder hf-api            # use the Hugging Face Inference API (needs HF_TOKEN)
 ```
+
+### Data source: live book API (no stored catalogue)
+The app does **not** keep a book CSV. At query time it calls the Hugging Face datasets-server search API
+([Eitanli/goodreads](https://huggingface.co/datasets/Eitanli/goodreads), ~10,000 real books with descriptions):
+keywords -> API full-text search (up to 100 candidates) -> candidates embedded by the encoder -> ranked by
+cosine similarity -> filters/preferences. Fetched books are cached in memory only for the running session.
+Internet is required; if the API is unreachable the bot says search is unavailable.
+
+Limitations of this source: recall is keyword-based (a query with no word overlap with any book text can miss
+good matches); no publication year or page counts (so year/page filters match nothing); shelf/copies are
+placeholders; authors and titles are only recognised after they have appeared in API results.
+
+For offline work or the tests, a small synthetic CSV lives in `tests/fixtures/books.csv`:
+`python -m bookfinder --catalogue tests/fixtures/books.csv` (or `BF_CATALOGUE=...`).
 
 ### Web UI
 A browser chat interface (Gradio) with a username box and a chat window:
@@ -91,7 +104,7 @@ Hugging Face model. The free API may be rate-limited; the first `hf-api` run bui
 See `.env.example` for the available variables.
 
 ### Index
-The first run builds the FAISS index in `index/` (about 1 s); later runs load it. If the catalogue
+(Offline CSV mode only) The first run builds the FAISS index in `index/` (about 1 s); later runs load it. If the catalogue
 changes or the index file is corrupt, it is rebuilt automatically.
 
 ### Example input / output
@@ -120,7 +133,7 @@ See `evidence/README.md`. Each evidence file states which encoder produced it.
 ## Repository layout
 ```
 src/bookfinder/   config, catalogue, embedder, index, memory, nlu, dialogue, responder, validation, cli, app
-data/books.csv    60 synthetic books (12 genres; invented titles, authors and descriptions)
+tests/fixtures/   books.csv: 60 synthetic books used only by tests/evidence scripts (the app itself uses the live API)
 scenarios/        scripted conversations for the use cases (UC1-UC6, NEG)
 tests/            pytest suite (T01-T07, N01-N09, unit tests)
 eval/             labelled retrieval queries

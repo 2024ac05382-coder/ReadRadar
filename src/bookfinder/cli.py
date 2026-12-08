@@ -22,6 +22,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--user", help="user id for long-term preference memory (asked in the terminal if omitted)")
     ap.add_argument("--script", type=Path, help="run user turns from a text file instead of the keyboard")
     ap.add_argument("--encoder", choices=["auto", "minilm", "hf-api", "spacy"], help="override BF_ENCODER")
+    ap.add_argument("--catalogue", type=Path, help="optional offline CSV catalogue (default: live book API)")
     ap.add_argument("--rebuild-index", action="store_true", help="force re-embedding the catalogue")
     ap.add_argument("--reset-user", action="store_true", help="delete this user's saved preferences first")
     ap.add_argument("--log", type=Path, help="JSONL trace log path (default logs/conversation.jsonl)")
@@ -35,12 +36,14 @@ def main(argv: list[str] | None = None) -> int:
     s = Settings()
     if args.encoder:
         s.encoder = args.encoder
+    if args.catalogue:
+        s.catalogue_path = args.catalogue; s.index_dir = s.index_dir / args.catalogue.stem
     agent = build_agent(args.user, s, rebuild=args.rebuild_index, log_path=args.log or s.log_path)
     if args.reset_user:
         agent.store.forget(args.user)
 
     print(f"[Semantic Library Book Finder | user={args.user} | encoder={agent.index.encoder.name} | "
-          f"{len(agent.catalogue)} books | session={agent.session_id}]")
+          f"{books_label(agent)} | session={agent.session_id}]")
     print("Type 'help' for examples, 'quit' to exit.\n")
 
     if args.script:
@@ -68,6 +71,10 @@ def main(argv: list[str] | None = None) -> int:
         if reply.action == "quit":
             break
     return 0
+
+
+def books_label(agent) -> str:
+    return "live book API" if hasattr(agent.index, "warm") else f"{len(agent.catalogue)} books (offline CSV)"
 
 
 def ask_username() -> str:

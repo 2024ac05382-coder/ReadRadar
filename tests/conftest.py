@@ -22,7 +22,7 @@ from bookfinder.memory import PreferenceStore  # noqa: E402
 
 @pytest.fixture(scope="session")
 def catalogue():
-    return Catalogue.from_csv(Settings().catalogue_path)
+    return Catalogue.from_csv(ROOT / "tests" / "fixtures" / "books.csv")
 
 
 @pytest.fixture(scope="session")

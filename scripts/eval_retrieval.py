@@ -28,7 +28,7 @@ def main() -> int:
     args = ap.parse_args()
     s = Settings()
     enc = load_encoder(args.encoder or s.encoder, s.model_name)
-    cat = Catalogue.from_csv(s.catalogue_path)
+    cat = Catalogue.from_csv(ROOT / "tests" / "fixtures" / "books.csv")
     idx = BookIndex(cat, enc, s.index_dir)
     idx.load_or_build()
 

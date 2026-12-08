@@ -39,8 +39,12 @@ class BookFinderAgent:
         self.store = store
         self.user_id = user_id
         self.log_path = Path(log_path) if log_path else None
-        self.nlu = NLU(catalogue.genres, catalogue.authors, [b.title for b in catalogue.books])
+        self._build_nlu()
         self.new_session()
+
+    def _build_nlu(self) -> None:
+        self.nlu = NLU(self.catalogue.genres, self.catalogue.authors, [b.title for b in self.catalogue.books])
+        self._nlu_version = getattr(self.catalogue, "version", 0)
 
     def new_session(self) -> None:
         """Short-term memory is reset; the long-term preference store is untouched."""
@@ -58,6 +62,10 @@ class BookFinderAgent:
             reply = Reply(check.error, "reject_input", {"code": check.code})
         else:
             self.state.add_turn("user", check.cleaned)
+            if hasattr(self.index, "warm"):     # live API catalogue: learn authors/titles named in the text
+                self.index.warm(check.cleaned)
+                if getattr(self.catalogue, "version", 0) != self._nlu_version:
+                    self._build_nlu()
             parse = self.nlu.parse(check.cleaned)
             try:
                 reply = self._decide(parse, trace)

@@ -38,6 +38,11 @@ class Filters:
             return False
         if b.genre in self.exclude_genres or b.author in self.exclude_authors or b.book_id in self.exclude_ids:
             return False
+        # year/pages == 0 means "unknown" (large imported catalogues); unknown values never satisfy a filter
+        if (self.min_year is not None or self.max_year is not None) and b.year == 0:
+            return False
+        if (self.min_pages is not None or self.max_pages is not None) and b.pages == 0:
+            return False
         if self.min_year is not None and b.year < self.min_year:
             return False
         if self.max_year is not None and b.year > self.max_year:

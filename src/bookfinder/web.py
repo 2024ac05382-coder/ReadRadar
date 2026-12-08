@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import argparse
 import re
+from pathlib import Path
 
 import gradio as gr
 
 from .app import build_agent
+from .cli import books_label
 from .config import Settings
 
 NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
@@ -29,7 +31,7 @@ def make_app(settings: Settings) -> gr.Blocks:
             return _agent, gr.update(), gr.update(), gr.update()
         agent = build_agent(name, settings, log_path=settings.log_path)
         hello = (f"Hi {name}! Tell me what you feel like reading, or type 'help' for examples. "
-                 f"(encoder: {agent.index.encoder.name}, {len(agent.catalogue)} books)")
+                 f"(encoder: {agent.index.encoder.name}, source: {books_label(agent)})")
         return (agent, [{"role": "assistant", "content": hello}],
                 gr.update(visible=False), gr.update(visible=True))
 
@@ -69,12 +71,15 @@ def make_app(settings: Settings) -> gr.Blocks:
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="bookfinder.web")
     ap.add_argument("--encoder", choices=["auto", "minilm", "hf-api", "spacy"])
+    ap.add_argument("--catalogue", type=Path, help="optional offline CSV catalogue (default: live book API)")
     ap.add_argument("--port", type=int, default=7860)
     ap.add_argument("--share", action="store_true", help="create a public gradio.live link")
     args = ap.parse_args(argv)
     s = Settings()
     if args.encoder:
         s.encoder = args.encoder
+    if args.catalogue:
+        s.catalogue_path = args.catalogue; s.index_dir = s.index_dir / args.catalogue.stem
     make_app(s).launch(server_port=args.port, share=args.share)
 
 

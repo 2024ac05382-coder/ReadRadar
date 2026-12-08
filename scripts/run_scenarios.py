@@ -24,6 +24,8 @@ def main() -> int:
     ap.add_argument("--out", type=Path, default=ROOT / "evidence")
     args = ap.parse_args()
     s = Settings()
+    s.catalogue_path = ROOT / "tests" / "fixtures" / "books.csv"   # offline fixture so evidence is reproducible
+    s.index_dir = ROOT / "index" / "fixture"
     if args.encoder:
         s.encoder = args.encoder
     tdir, ldir = args.out / "transcripts", args.out / "logs"

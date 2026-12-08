@@ -38,12 +38,21 @@ def overlap_terms(query_tokens: list[str], book: Book, limit: int = 3) -> list[s
     return out[:limit]
 
 
+def _facts(b: Book) -> str:
+    parts = [b.genre]
+    if b.year:
+        parts.append(str(b.year))
+    if b.pages:
+        parts.append(f"{b.pages} pp")
+    return ", ".join(parts)
+
+
 def format_hits(hits: list[Hit], query_tokens: list[str], start: int = 1) -> str:
     lines = []
     for n, h in enumerate(hits, start=start):
         b = h.book
         flag = "  (weak match)" if h.weak else ""
-        lines.append(f"{n}. {b.title} - {b.author} ({b.genre}, {b.year}, {b.pages} pp)  [match {h.final:.2f}]{flag}")
+        lines.append(f"{n}. {b.title} - {b.author} ({_facts(b)})  [match {h.final:.2f}]{flag}")
         why = list(h.reasons)
         terms = overlap_terms(query_tokens, b)
         if terms:
@@ -63,7 +72,8 @@ def results(hits: list[Hit], query_tokens: list[str], preface: str = "", start: 
 def details(b: Book, remembered: list[str]) -> str:
     avail = f"{b.copies} cop{'y' if b.copies == 1 else 'ies'} on shelf {b.shelf}" if b.copies else "currently no copies"
     txt = (f"{b.title} by {b.author}\n"
-           f"Genre: {b.genre} | Published: {b.year} | {b.pages} pages | {avail}\n"
+           f"Genre: {b.genre}"
+           f"{f' | Published: {b.year}' if b.year else ''}{f' | {b.pages} pages' if b.pages else ''} | {avail}\n"
            f"{b.description}")
     if remembered:
         txt += f"\n(Noted your interest in {' and '.join(remembered)} - I'll factor that into future suggestions.)"

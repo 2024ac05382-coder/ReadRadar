@@ -14,7 +14,8 @@ def _env(name: str, default: str) -> str:
 
 @dataclass
 class Settings:
-    catalogue_path: Path = field(default_factory=lambda: Path(_env("BF_CATALOGUE", str(ROOT / "data" / "books.csv"))))
+    # None => live book API (default, nothing stored). A CSV path => offline mode (used by tests/evidence).
+    catalogue_path: Path | None = field(default_factory=lambda: Path(os.environ["BF_CATALOGUE"]) if os.getenv("BF_CATALOGUE") else None)
     index_dir: Path = field(default_factory=lambda: Path(_env("BF_INDEX_DIR", str(ROOT / "index"))))
     memory_db: Path = field(default_factory=lambda: Path(_env("BF_MEMORY_DB", str(ROOT / "data" / "memory.sqlite"))))
     log_path: Path = field(default_factory=lambda: Path(_env("BF_LOG", str(ROOT / "logs" / "conversation.jsonl"))))
@@ -34,3 +35,4 @@ class Settings:
     author_boost: float = 0.08
     implicit_weight: float = 0.5   # weight added when the user opens a book's details
     explicit_weight: float = 2.0   # weight for an explicitly stated preference
+
