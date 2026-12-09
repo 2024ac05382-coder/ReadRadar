@@ -107,6 +107,22 @@ def test_T06_uc6_disliked_genre_is_filtered(make_agent):
     assert "Horror" in genres_of(a, r.data["results"])
 
 
+def test_T06b_naming_a_disliked_genre_after_a_clarifying_question_overrides_it(make_agent, fake_index):
+    """Regression for the bug found while fixing T06: a remembered dislike is stored in the filters of a
+    pending clarification, so answering the question with that genre used to give 'genre: X; excluding
+    genre: X' (no match, no override note)."""
+    idx = fake_index({"winter": {"B031": 0.60, "B015": 0.50, "B025": 0.49, "B038": 0.48}})
+    a = make_agent(index=idx)
+    a.handle("I don't like horror")
+    r = a.handle("a book about winter and snow")      # the Horror book scores best but is hidden by the dislike
+    assert r.action == "clarify_genre" and "Horror" not in r.data["options"]
+    assert "Horror" in a.state.pending["filters"].exclude_genres      # the dislike travels with the question
+    r = a.handle("horror")                            # the user names the disliked genre explicitly
+    assert r.action == "recommend"
+    assert "you'd rather avoid Horror" in r.text
+    assert genres_of(a, r.data["results"]) == {"Horror"}
+
+
 def test_T07_retrieval_quality_meets_success_criterion(real_index):
     rows = list(csv.DictReader(open(Path(__file__).resolve().parents[1] / "eval" / "retrieval_queries.csv")))
     hits3 = 0
