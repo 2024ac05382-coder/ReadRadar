@@ -4,4 +4,4 @@ sentence-transformers>=2.7
 numpy>=1.24
 pytest>=7.4
 huggingface_hub>=0.23
-gradio>=4.0
+gradio>=6.0   # web UI tested with 6.32; older 4.x/5.x need Chatbot(type="messages")
