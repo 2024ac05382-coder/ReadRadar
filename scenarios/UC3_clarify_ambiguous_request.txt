@@ -1,6 +1,9 @@
 # UC3 - Ambiguous request: near-tied hits from >=3 genres -> bot asks which genre (L6 + L1-L3).
 # Note: whether a query is ambiguous depends on the encoder's scores; tests/test_use_cases.py::T03
 # verifies the same logic deterministically with a fixed-score encoder.
-a book about winter and snow
+# Query chosen by probing the default MiniLM encoder: its top hits are Horror 0.42, Fantasy 0.41 and
+# Historical Fiction 0.37 (within the 0.06 ambiguity window). The earlier query 'a book about winter and
+# snow' is ambiguous for the spaCy fallback but not for MiniLM (Mystery 0.43, Thriller 0.41, then 0.32).
+a family secret that comes to light
 2
 only after 2020
