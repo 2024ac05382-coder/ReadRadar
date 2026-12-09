@@ -125,12 +125,16 @@ class BookIndex:
         if not force and self._faiss_path().exists() and self._meta_path().exists():
             try:
                 meta = json.loads(self._meta_path().read_text())
-                if meta.get("fingerprint") == self.catalogue.fingerprint():
+                same_catalogue = meta.get("fingerprint") == self.catalogue.fingerprint()
+                # The index file is named after the encoder type only, so a different model of the same type
+                # (e.g. another 384-d sentence-transformer) would otherwise reuse the wrong vectors.
+                same_model = meta.get("model", "") == getattr(self.encoder, "model_name", "")
+                if same_catalogue and same_model:
                     self.index = faiss.read_index(str(self._faiss_path()))
                     self.ids = meta["ids"]
                     self.encoder.load_state(meta.get("encoder_state", {}))
                     return "loaded"
-                log.info("Catalogue changed; rebuilding index")
+                log.info("Catalogue or embedding model changed; rebuilding index")
             except Exception as exc:
                 log.warning("Index unreadable (%s); rebuilding", exc)
         self.build()
