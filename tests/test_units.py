@@ -16,6 +16,8 @@ def nlu(catalogue):
 
 @pytest.mark.parametrize("text,genres,excl", [
     ("some sci-fi please", {"Science Fiction"}, set()),
+    ("I like science fictions", {"Science Fiction"}, set()),      # plural typed by a real user
+    ("no more fantasies", set(), {"Fantasy"}),
     ("a whodunit", {"Mystery"}, set()),
     ("anything but not horror", set(), {"Horror"}),
     ("I don't like romance", set(), {"Romance"}),

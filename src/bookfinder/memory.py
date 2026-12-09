@@ -87,7 +87,9 @@ class PreferenceStore:
         db_path = Path(db_path)
         if str(db_path) != ":memory:":
             db_path.parent.mkdir(parents=True, exist_ok=True)
-        self.conn = sqlite3.connect(str(db_path))
+        # check_same_thread=False: web servers (Gradio) run each event handler on a pool thread, so the
+        # connection created when a session starts is later used from other threads.
+        self.conn = sqlite3.connect(str(db_path), check_same_thread=False)
         self.conn.execute(SCHEMA)
         self.conn.commit()
 

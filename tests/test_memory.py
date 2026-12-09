@@ -188,3 +188,19 @@ def test_withdrawing_something_not_stored_changes_nothing(catalogue, fake_index,
     assert r.action == "unset_pref" and r.data["removed"] == [] and r.data["not_stored"] == ["Horror"]
     assert "didn't have anything saved" in r.text
     assert "Fantasy" in store.profile("tester").liked_genres
+
+
+def test_store_can_be_used_from_another_thread(tmp_path):
+    """Regression: the web UI creates the store in one handler thread and writes to it from another."""
+    import threading
+    s = PreferenceStore(tmp_path / "t.sqlite")
+    errors = []
+
+    def work():
+        try:
+            s.set_explicit("u", "genre", "Sci-Fi", 1, 1.0)
+        except Exception as exc:       # sqlite3.ProgrammingError before the fix
+            errors.append(exc)
+    t = threading.Thread(target=work); t.start(); t.join()
+    assert errors == [] and "Sci-Fi" in s.profile("u").liked_genres
+    s.conn.close()
