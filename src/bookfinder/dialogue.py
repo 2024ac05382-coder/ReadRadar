@@ -371,6 +371,7 @@ class BookFinderAgent:
                 pre = "Showing a mix of genres." if choice == "ANY" else f"Great - {choice} it is."
                 if choice != "ANY":
                     f.genres = {choice}
+                    f.exclude_genres -= f.genres  # naming a genre overrides a remembered dislike (stored in the pending filters)
                 return self._run(pend["query"], f, pend["tokens"], trace, preface=pre, force=True)
             if p.intent != "search" or len(p.content_tokens) >= 2:
                 self.state.pending = None   # user moved on; treat as a new request
