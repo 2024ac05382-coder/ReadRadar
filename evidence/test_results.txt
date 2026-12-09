@@ -1,39 +1,81 @@
 ============================= test session starts ==============================
-platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0 -- /usr/local/bin/python3
-rootdir: /home/claude/bookfinder
-configfile: pyproject.toml
-testpaths: tests
-plugins: anyio-4.15.1, platformdirs-4.13.5
-collecting ... collected 28 items
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0 -- /usr/bin/python3
+cachedir: .pytest_cache
+rootdir: /content/bookfinder
+plugins: typeguard-4.6.1, platformdirs-4.14.9, langsmith-0.16.6, anyio-4.16.0
+collecting ... collected 65 items
 
-tests/test_negative_edge.py::test_N01_empty_and_whitespace_input PASSED  [  3%]
-tests/test_negative_edge.py::test_N02_overlong_and_symbol_only_input PASSED [  7%]
-tests/test_negative_edge.py::test_N03_retrieval_failure_is_handled_and_recoverable PASSED [ 10%]
-tests/test_negative_edge.py::test_N04_corrupt_index_file_is_rebuilt PASSED [ 14%]
-tests/test_negative_edge.py::test_N05_bad_references_to_results PASSED   [ 17%]
-tests/test_negative_edge.py::test_N06_out_of_scope_reservation PASSED    [ 21%]
-tests/test_negative_edge.py::test_N07_gibberish_gets_low_confidence_clarification PASSED [ 25%]
-tests/test_negative_edge.py::test_N08_impossible_constraints_give_no_match PASSED [ 28%]
-tests/test_negative_edge.py::test_N09_forget_preferences PASSED          [ 32%]
-tests/test_units.py::test_genre_slots_and_negation[some sci-fi please-genres0-excl0] PASSED [ 35%]
-tests/test_units.py::test_genre_slots_and_negation[a whodunit-genres1-excl1] PASSED [ 39%]
-tests/test_units.py::test_genre_slots_and_negation[anything but not horror-genres2-excl2] PASSED [ 42%]
-tests/test_units.py::test_genre_slots_and_negation[I don't like romance-genres3-excl3] PASSED [ 46%]
-tests/test_units.py::test_genre_slots_and_negation[kids books about dinosaurs-genres4-excl4] PASSED [ 50%]
-tests/test_units.py::test_author_full_surname_and_typo PASSED            [ 53%]
-tests/test_units.py::test_year_and_length_slots PASSED                   [ 57%]
-tests/test_units.py::test_intents PASSED                                 [ 60%]
-tests/test_units.py::test_vague_request_has_few_content_tokens PASSED    [ 64%]
+tests/test_eval_metrics.py::test_rank_metrics_on_known_scores PASSED     [  1%]
+tests/test_eval_metrics.py::test_any_of_several_relevant_books_counts PASSED [  3%]
+tests/test_eval_metrics.py::test_render_names_the_best_variant PASSED    [  4%]
+tests/test_index.py::test_index_is_reloaded_when_nothing_changed PASSED  [  6%]
+tests/test_index.py::test_index_is_rebuilt_when_the_embedding_model_changes PASSED [  7%]
+tests/test_memory.py::test_explicit_statement_overwrites_earlier_polarity PASSED [  9%]
+tests/test_memory.py::test_dislike_can_be_flipped_back_to_like PASSED    [ 10%]
+tests/test_memory.py::test_implicit_interest_accumulates_weight PASSED   [ 12%]
+tests/test_memory.py::test_explicit_like_resets_implicit_weight PASSED   [ 13%]
+tests/test_memory.py::test_authors_and_genres_are_stored_separately PASSED [ 15%]
+tests/test_memory.py::test_profiles_are_isolated_per_user PASSED         [ 16%]
+tests/test_memory.py::test_preferences_persist_across_store_instances PASSED [ 18%]
+tests/test_memory.py::test_forget_deletes_only_the_given_user PASSED     [ 20%]
+tests/test_memory.py::test_forget_on_empty_profile_returns_zero PASSED   [ 21%]
+tests/test_memory.py::test_schema_rejects_invalid_rows PASSED            [ 23%]
+tests/test_memory.py::test_profile_top_items_are_ordered_by_weight PASSED [ 24%]
+tests/test_memory.py::test_profile_emptiness_and_serialisation PASSED    [ 26%]
+tests/test_memory.py::test_session_history_is_bounded PASSED             [ 27%]
+tests/test_memory.py::test_session_snapshot_reports_context PASSED       [ 29%]
+tests/test_memory.py::test_new_session_resets_short_term_but_keeps_long_term_memory PASSED [ 30%]
+tests/test_memory.py::test_show_and_forget_preferences_through_the_agent PASSED [ 32%]
+tests/test_memory.py::test_remove_deletes_only_the_named_preference PASSED [ 33%]
+tests/test_memory.py::test_withdrawn_dislike_stops_filtering_in_the_same_conversation PASSED [ 35%]
+tests/test_memory.py::test_withdrawing_keeps_other_preferences PASSED    [ 36%]
+tests/test_memory.py::test_withdrawing_something_not_stored_changes_nothing PASSED [ 38%]
+tests/test_negative_edge.py::test_N01_empty_and_whitespace_input PASSED  [ 40%]
+tests/test_negative_edge.py::test_N02_overlong_and_symbol_only_input PASSED [ 41%]
+tests/test_negative_edge.py::test_N03_retrieval_failure_is_handled_and_recoverable PASSED [ 43%]
+tests/test_negative_edge.py::test_N04_corrupt_index_file_is_rebuilt PASSED [ 44%]
+tests/test_negative_edge.py::test_N05_bad_references_to_results PASSED   [ 46%]
+tests/test_negative_edge.py::test_N06_out_of_scope_reservation PASSED    [ 47%]
+tests/test_negative_edge.py::test_N07_gibberish_gets_low_confidence_clarification PASSED [ 49%]
+tests/test_negative_edge.py::test_N08_impossible_constraints_give_no_match PASSED [ 50%]
+tests/test_negative_edge.py::test_N09_forget_preferences PASSED          [ 52%]
+tests/test_units.py::test_genre_slots_and_negation[some sci-fi please-genres0-excl0] PASSED [ 53%]
+tests/test_units.py::test_genre_slots_and_negation[a whodunit-genres1-excl1] PASSED [ 55%]
+tests/test_units.py::test_genre_slots_and_negation[anything but not horror-genres2-excl2] PASSED [ 56%]
+tests/test_units.py::test_genre_slots_and_negation[I don't like romance-genres3-excl3] PASSED [ 58%]
+tests/test_units.py::test_genre_slots_and_negation[kids books about dinosaurs-genres4-excl4] PASSED [ 60%]
+tests/test_units.py::test_author_full_surname_and_typo PASSED            [ 61%]
+tests/test_units.py::test_year_and_length_slots PASSED                   [ 63%]
+tests/test_units.py::test_intents PASSED                                 [ 64%]
+tests/test_units.py::test_vague_request_has_few_content_tokens PASSED    [ 66%]
 tests/test_units.py::test_implicit_interest_never_overrides_explicit_dislike PASSED [ 67%]
-tests/test_units.py::test_output_validation_drops_bad_hits PASSED        [ 71%]
-tests/test_use_cases.py::test_T01_uc1_semantic_search_by_meaning PASSED  [ 75%]
-tests/test_use_cases.py::test_T02_uc2_vague_request_triggers_clarifying_question PASSED [ 78%]
-tests/test_use_cases.py::test_T03_uc3_ambiguous_request_asks_which_genre PASSED [ 82%]
-tests/test_use_cases.py::test_T03b_memory_resolves_ambiguity_without_asking PASSED [ 85%]
-tests/test_use_cases.py::test_T04_uc4_preferences_persist_across_sessions PASSED [ 89%]
-tests/test_use_cases.py::test_T05_uc5_multi_turn_refinement_keeps_context PASSED [ 92%]
+tests/test_units.py::test_output_validation_drops_bad_hits PASSED        [ 69%]
+tests/test_units.py::test_withdrawing_one_preference_is_recognised[I don't mind horror anymore-genres0] PASSED [ 70%]
+tests/test_units.py::test_withdrawing_one_preference_is_recognised[I no longer avoid horror-genres1] PASSED [ 72%]
+tests/test_units.py::test_withdrawing_one_preference_is_recognised[stop avoiding thrillers-genres2] PASSED [ 73%]
+tests/test_units.py::test_withdrawing_one_preference_is_recognised[forget my love of romance-genres3] PASSED [ 75%]
+tests/test_units.py::test_withdrawing_one_preference_is_recognised[forget that I like fantasy-genres4] PASSED [ 76%]
+tests/test_units.py::test_withdrawing_one_preference_is_recognised[forget my preferences for mystery-genres5] PASSED [ 78%]
+tests/test_units.py::test_other_phrasings_are_not_mistaken_for_withdrawals[forget my preferences-forget] PASSED [ 80%]
+tests/test_units.py::test_other_phrasings_are_not_mistaken_for_withdrawals[I don't like horror-set_pref] PASSED [ 81%]
+tests/test_units.py::test_other_phrasings_are_not_mistaken_for_withdrawals[I love fantasy-set_pref] PASSED [ 83%]
+tests/test_units.py::test_other_phrasings_are_not_mistaken_for_withdrawals[I don't mind a short mystery-search] PASSED [ 84%]
+tests/test_units.py::test_other_phrasings_are_not_mistaken_for_withdrawals[suggest something like horror but gentler-search] PASSED [ 86%]
+tests/test_use_cases.py::test_T01_uc1_semantic_search_by_meaning PASSED  [ 87%]
+tests/test_use_cases.py::test_T02_uc2_vague_request_triggers_clarifying_question PASSED [ 89%]
+tests/test_use_cases.py::test_T03_uc3_ambiguous_request_asks_which_genre PASSED [ 90%]
+tests/test_use_cases.py::test_T03b_memory_resolves_ambiguity_without_asking PASSED [ 92%]
+tests/test_use_cases.py::test_T04_uc4_preferences_persist_across_sessions PASSED [ 93%]
+tests/test_use_cases.py::test_T05_uc5_multi_turn_refinement_keeps_context PASSED [ 95%]
 tests/test_use_cases.py::test_T06_uc6_disliked_genre_is_filtered PASSED  [ 96%]
+tests/test_use_cases.py::test_T06b_naming_a_disliked_genre_after_a_clarifying_question_overrides_it PASSED [ 98%]
 tests/test_use_cases.py::test_T07_retrieval_quality_meets_success_criterion PASSED [100%]
 
----- generated xml file: /home/claude/bookfinder/evidence/test_results.xml -----
-============================== 28 passed in 5.05s ==============================
+=============================== warnings summary ===============================
+tests/test_negative_edge.py::test_N01_empty_and_whitespace_input
+  /content/bookfinder/src/bookfinder/embedder.py:44: FutureWarning: The `get_sentence_embedding_dimension` method has been renamed to `get_embedding_dimension`.
+    self.dim = self.model.get_sentence_embedding_dimension()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+------ generated xml file: /content/bookfinder/evidence/test_results.xml -------
+======================== 65 passed, 1 warning in 18.29s ========================
