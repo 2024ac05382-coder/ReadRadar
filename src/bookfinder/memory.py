@@ -125,6 +125,13 @@ class PreferenceStore:
                 (p.disliked_genres if kind == "genre" else p.disliked_authors).add(value)
         return p
 
+    def remove(self, user_id: str, kind: str, value: str) -> bool:
+        """Delete one stored preference (like or dislike). Returns True if something was removed."""
+        cur = self.conn.execute("DELETE FROM preferences WHERE user_id=? AND kind=? AND value=?",
+                                (user_id, kind, value))
+        self.conn.commit()
+        return cur.rowcount > 0
+
     def forget(self, user_id: str) -> int:
         cur = self.conn.execute("DELETE FROM preferences WHERE user_id=?", (user_id,))
         self.conn.commit()

@@ -19,6 +19,7 @@ HELP = (
     "  - 'more' (next results), 'tell me about the second one' (details)\n"
     "  - 'I love fantasy' / 'my favourite author is Anjali Menon' (I'll remember this)\n"
     "  - 'what do you remember about me?' / 'forget my preferences'\n"
+    "  - 'I don't mind horror anymore' / 'forget my love of romance' (remove just one saved preference)\n"
     "  - 'quit' to exit"
 )
 

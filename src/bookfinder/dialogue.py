@@ -80,7 +80,7 @@ class BookFinderAgent:
         return reply
 
     def _decide(self, p: Parse, trace: dict) -> Reply:
-        if self.state.pending:
+        if self.state.pending and p.intent != "unset_pref":
             r = self._resolve_pending(p, trace)
             if r is not None:
                 return r
@@ -106,6 +106,8 @@ class BookFinderAgent:
             return Reply(responder.profile_summary(self._profile(trace)), "show_prefs")
         if intent == "reserve":
             return self._reserve(p)
+        if intent == "unset_pref":
+            return self._unset_pref(p, trace)
         if intent == "set_pref":
             return self._set_pref(p, trace)
         if intent == "details":
@@ -153,6 +155,41 @@ class BookFinderAgent:
             r.action = "set_pref+" + r.action
             return r
         return Reply(ack + " Ask me for a recommendation whenever you're ready.", "set_pref")
+
+    def _unset_pref(self, p: Parse, trace: dict) -> Reply:
+        """Withdraw individual stored preferences ("I don't mind horror anymore"); the rest stay."""
+        sl = p.slots
+        removed: list[str] = []
+        missing: list[str] = []
+        gone_genres: set[str] = set()
+        gone_authors: set[str] = set()
+        for g in sorted(sl.genres | sl.exclude_genres):
+            if self.store.remove(self.user_id, "genre", g):
+                removed.append(g)
+                gone_genres.add(g)
+            else:
+                missing.append(g)
+        for a in sorted(sl.authors | sl.exclude_authors):
+            if self.store.remove(self.user_id, "author", a):
+                removed.append(a)
+                gone_authors.add(a)
+            else:
+                missing.append(a)
+        trace["memory_writes"].append({"op": "remove", "items": removed, "not_stored": missing})
+        # a dislike that was copied into the current conversation's filters must stop applying as well
+        filter_sets = [self.state.last_filters]
+        if self.state.pending and self.state.pending.get("filters") is not None:
+            filter_sets.append(self.state.pending["filters"])
+        for f in filter_sets:
+            if f is not None:
+                f.exclude_genres -= gone_genres
+                f.exclude_authors -= gone_authors
+        parts = []
+        if removed:
+            parts.append(f"Done - I've removed {', '.join(removed)} from what I remember about you.")
+        if missing:
+            parts.append(f"I didn't have anything saved for {', '.join(missing)}, so nothing changed there.")
+        return Reply(" ".join(parts), "unset_pref", {"removed": removed, "not_stored": missing})
 
     def _search(self, p: Parse, trace: dict, preface: str = "", force: bool = False,
                 ) -> Reply:

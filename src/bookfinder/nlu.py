@@ -65,6 +65,14 @@ INTENT_PATTERNS = [
 
 PREF_CUE = re.compile(r"\b(i (really |also )?(like|love|enjoy|prefer|adore)|my favou?rite (genre|author|writer)s? (is|are)|"
                       r"i'?m (a )?(big |huge )?fan of|i (really )?(don'?t|do not) (like|enjoy)|i (hate|dislike|can'?t stand))\b")
+# Withdrawing ONE stored preference (as opposed to "forget my preferences", which clears all of them).
+# Kept to unambiguous phrasings so that ordinary requests such as "I don't mind a short mystery" still search.
+UNSET_CUE = re.compile(r"\b(?:i |we )?no longer (?:mind|avoid|dislike|hate|like|love|enjoy)\b|"
+                       r"\b(?:don'?t|do not) (?:mind|dislike|hate|avoid)\b.*\b(?:any ?more|any longer)\b|"
+                       r"\bstop avoiding\b|"
+                       r"\bforget (?:that )?i (?:like|love|dislike|hate|don'?t like|do not like)\b|"
+                       r"\bforget my (?:love|liking|dislike|hatred|preferences?|favou?rites?) (?:of|for|about|on)\b|"
+                       r"\bremove\b.{0,40}\bfrom my (?:preferences|profile|likes|dislikes)\b")
 REQUEST_CUE = re.compile(r"\b(suggest|recommend|find|show|give|looking for|want|need|search)\b")
 REFINE_CUE = re.compile(r"^(only|just|but|and|now|what about|how about|instead|without|not|exclude|no |"
                         r"older|newer|shorter|longer|more recent|any by|anything by|by |in |from |published)")
@@ -229,6 +237,9 @@ class NLU:
             slots.genres or slots.authors or slots.exclude_genres or slots.exclude_authors)
         if intent == "search" and is_pref:
             intent = "set_pref"
+        targets = slots.genres | slots.exclude_genres | slots.authors | slots.exclude_authors
+        if intent in ("search", "set_pref", "forget") and targets and UNSET_CUE.search(text):
+            intent = "unset_pref"      # "I don't mind horror anymore", "forget my love of romance"
         return Parse(raw=raw, text=text, intent=intent, slots=slots, content_tokens=tokens,
                      is_pref_statement=is_pref, has_request=bool(REQUEST_CUE.search(text)),
                      is_any_answer=bool(ANY_CUE.search(text)))

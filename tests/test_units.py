@@ -73,3 +73,28 @@ def test_output_validation_drops_bad_hits(catalogue):
     clean, problems = validate_hits(hits, catalogue, k=3, blocked_genres={b2.genre}, blocked_authors=set())
     assert [h.book.book_id for h in clean] == [b1.book_id]
     assert any("duplicate" in p for p in problems) and any("blocked" in p for p in problems)
+
+
+@pytest.mark.parametrize("text,genres", [
+    ("I don't mind horror anymore", {"Horror"}),
+    ("I no longer avoid horror", {"Horror"}),
+    ("stop avoiding thrillers", {"Thriller"}),
+    ("forget my love of romance", {"Romance"}),
+    ("forget that I like fantasy", {"Fantasy"}),
+    ("forget my preferences for mystery", {"Mystery"}),
+])
+def test_withdrawing_one_preference_is_recognised(nlu, text, genres):
+    p = nlu.parse(text)
+    assert p.intent == "unset_pref"
+    assert (p.slots.genres | p.slots.exclude_genres) == genres
+
+
+@pytest.mark.parametrize("text,intent", [
+    ("forget my preferences", "forget"),                  # no target: still clears everything
+    ("I don't like horror", "set_pref"),
+    ("I love fantasy", "set_pref"),
+    ("I don't mind a short mystery", "search"),           # ordinary request, not a withdrawal
+    ("suggest something like horror but gentler", "search"),
+])
+def test_other_phrasings_are_not_mistaken_for_withdrawals(nlu, text, intent):
+    assert nlu.parse(text).intent == intent

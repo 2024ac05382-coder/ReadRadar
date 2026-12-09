@@ -147,3 +147,44 @@ def test_show_and_forget_preferences_through_the_agent(catalogue, fake_index, st
     r = a.handle("forget my preferences")
     assert r.action == "forget"
     assert store.profile("tester").is_empty()
+
+
+# ---------------------------------------------------------------- withdrawing a single preference
+def test_remove_deletes_only_the_named_preference(store):
+    store.set_explicit("u", "genre", "Horror", -1, 2.0)
+    store.set_explicit("u", "genre", "Fantasy", 1, 2.0)
+    assert store.remove("u", "genre", "Horror") is True
+    p = store.profile("u")
+    assert "Horror" not in p.disliked_genres and "Fantasy" in p.liked_genres
+    assert store.remove("u", "genre", "Horror") is False      # nothing left to remove
+    assert store.remove("other", "genre", "Fantasy") is False  # other users are untouched
+
+
+def test_withdrawn_dislike_stops_filtering_in_the_same_conversation(catalogue, fake_index, store, tmp_path):
+    idx = fake_index({"haunted": {"B031": 0.60, "B015": 0.50, "B025": 0.10}})
+    a = _agent(catalogue, idx, store, tmp_path)
+    a.handle("I don't like horror")
+    r = a.handle("a haunted house story")
+    assert "B031" not in r.data["results"]                    # the Horror book scores best but is hidden
+    r = a.handle("I don't mind horror anymore")
+    assert r.action == "unset_pref" and r.data["removed"] == ["Horror"]
+    assert "Horror" not in store.profile("tester").disliked_genres
+    r = a.handle("more")                                      # the old filters must not re-apply the dislike
+    assert "B031" in r.data["results"]
+
+
+def test_withdrawing_keeps_other_preferences(catalogue, fake_index, store, tmp_path):
+    a = _agent(catalogue, fake_index({}), store, tmp_path)
+    a.handle("I love fantasy and I don't like horror")
+    a.handle("forget my love of fantasy")
+    p = store.profile("tester")
+    assert "Fantasy" not in p.liked_genres and "Horror" in p.disliked_genres
+
+
+def test_withdrawing_something_not_stored_changes_nothing(catalogue, fake_index, store, tmp_path):
+    a = _agent(catalogue, fake_index({}), store, tmp_path)
+    a.handle("I love fantasy")
+    r = a.handle("I don't mind horror anymore")
+    assert r.action == "unset_pref" and r.data["removed"] == [] and r.data["not_stored"] == ["Horror"]
+    assert "didn't have anything saved" in r.text
+    assert "Fantasy" in store.profile("tester").liked_genres
