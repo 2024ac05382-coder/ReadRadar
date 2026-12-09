@@ -66,6 +66,9 @@ python -m bookfinder --user hari                 # skip the prompt; interactive 
 python -m bookfinder --user hari --script scenarios/UC4_preference_memory_across_sessions.txt
 python -m bookfinder --encoder spacy             # force offline fallback encoder
 python -m bookfinder --encoder hf-api            # use the Hugging Face Inference API (needs HF_TOKEN)
+python -m bookfinder --catalogue tests/fixtures/books.csv --encoder minilm   # offline, reproducible demo
+python -m bookfinder --user hari --show-trace    # after each reply print intent, slots, retrieval hits, memory reads/writes
+python -m bookfinder --user hari --diversify     # MMR re-ranking: more varied top-3 (see below)
 ```
 
 ### Data source: live book API (no stored catalogue)
@@ -88,8 +91,24 @@ A browser chat interface (Gradio) with a username box and a chat window:
 pip install -r requirements.txt                  # includes gradio
 python -m bookfinder.web                         # open http://127.0.0.1:7860  (PYTHONPATH=src if not installed)
 python -m bookfinder.web --encoder hf-api --port 8000
+python -m bookfinder.web --catalogue tests/fixtures/books.csv --encoder minilm   # offline catalogue
 ```
 Enter a username (saved preferences follow it), then chat. "Switch user" returns to the login box.
+Next to the chat the page shows:
+- **Last results**: the latest answer as a table (title, author, genre, year, pages, match score, why).
+- **What I remember about you**: the saved likes and dislikes, with *Remove selected* (one preference) and
+  *Forget everything*.
+- **Trace of the last turn**: intent, slots, retrieval hits and memory reads/writes for that turn.
+- **Diversify results (MMR)**: a per-user switch (see below).
+
+### Result diversification (MMR, optional)
+By default results are ranked by relevance only, which can put near-duplicates side by side (for example two
+books by the same author). With `--diversify` (or `BF_DIVERSIFY=1`, or the switch in the web UI) the top candidates are
+re-ranked by *maximal marginal relevance*: each pick maximises `lambda * relevance - (1 - lambda) * similarity to the
+books already picked` (`BF_MMR_LAMBDA`, default 0.7; 1.0 = plain relevance). Only candidates scoring at least half of
+the best score take part, so an irrelevant book is never promoted just for being different. It is off by default.
+`python scripts/eval_diversity.py --out evidence/diversity_eval.md` measures its effect on Hit@3, distinct authors and
+top-3 similarity.
 
 ### Using the Hugging Face API (optional)
 By default the model runs locally. To compute embeddings through the Hugging Face Inference API instead
@@ -120,7 +139,8 @@ You: I love fantasy and my favourite author is Adaeze Okafor
 Bot: Got it - I'll remember that you like Fantasy and you like Adaeze Okafor. ...
 ```
 Useful commands inside the chat: `more`, `tell me about #2`, `only after 2020`, `not horror`,
-`shorter please`, `what do you remember about me?`, `forget my preferences`, `help`, `quit`.
+`shorter please`, `what do you remember about me?`, `forget my preferences`, `I don't mind horror anymore`
+(removes just that one saved preference), `help`, `quit`.
 
 ## Tests and evidence
 ```bash
