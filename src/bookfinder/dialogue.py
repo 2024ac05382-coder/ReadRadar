@@ -279,8 +279,10 @@ class BookFinderAgent:
         f.exclude_ids = set()
         if sl.genres:
             f.genres = set(sl.genres)
+            f.exclude_genres -= f.genres  # asking for a genre by name overrides an inherited/remembered exclusion
         if sl.authors:
             f.authors = set(sl.authors)
+            f.exclude_authors -= f.authors
         f.exclude_genres |= sl.exclude_genres
         f.exclude_authors |= sl.exclude_authors
         f.genres -= sl.exclude_genres
