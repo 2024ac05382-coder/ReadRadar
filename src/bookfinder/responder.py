@@ -48,19 +48,24 @@ def _facts(b: Book) -> str:
     return ", ".join(parts)
 
 
+def explain(h: Hit, query_tokens: list[str]) -> list[str]:
+    """The reasons shown after 'why:' for one result."""
+    why = list(h.reasons)
+    terms = overlap_terms(query_tokens, h.book)
+    if terms:
+        why.insert(0, "mentions " + ", ".join(f"'{t}'" for t in terms))
+    if not why:
+        why.append("only loosely related to your request" if h.weak else "closest in meaning to your request")
+    return why
+
+
 def format_hits(hits: list[Hit], query_tokens: list[str], start: int = 1) -> str:
     lines = []
     for n, h in enumerate(hits, start=start):
         b = h.book
         flag = "  (weak match)" if h.weak else ""
         lines.append(f"{n}. {b.title} - {b.author} ({_facts(b)})  [match {h.final:.2f}]{flag}")
-        why = list(h.reasons)
-        terms = overlap_terms(query_tokens, b)
-        if terms:
-            why.insert(0, "mentions " + ", ".join(f"'{t}'" for t in terms))
-        if not why:
-            why.append("only loosely related to your request" if h.weak else "closest in meaning to your request")
-        lines.append("   why: " + "; ".join(why))
+        lines.append("   why: " + "; ".join(explain(h, query_tokens)))
     return "\n".join(lines)
 
 

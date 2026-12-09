@@ -90,6 +90,39 @@ class Hit:
         return self.score + self.boost
 
 
+def mmr_select(hits: list[Hit], vectors, k: int, lam: float = 0.7) -> list[Hit]:
+    """Maximal marginal relevance: re-order `hits` so the first `k` are relevant AND different from each other.
+
+    The first pick is always the most relevant hit. Every later pick maximises
+    `lam * relevance - (1 - lam) * (highest cosine similarity to the hits already picked)`.
+    `lam` = 1 keeps the plain relevance order; smaller values favour variety. The hits after the first `k`
+    follow in their original order, and ties are broken by original position, so the result is deterministic.
+    `vectors` holds one embedding per hit (same order); rows are normalised here.
+    """
+    n = len(hits)
+    if n == 0 or k <= 0:
+        return list(hits)
+    vecs = np.asarray(vectors, dtype="float32")
+    if vecs.ndim != 2 or vecs.shape[0] != n:
+        raise ValueError(f"expected {n} vectors, got shape {vecs.shape}")
+    norms = np.linalg.norm(vecs, axis=1, keepdims=True)
+    norms[norms == 0] = 1.0
+    vecs = vecs / norms
+    sim = vecs @ vecs.T
+    lam = min(max(float(lam), 0.0), 1.0)
+    rel = [h.final for h in hits]
+    chosen: list[int] = []
+    rest = list(range(n))
+    while rest and len(chosen) < min(k, n):
+        if not chosen:
+            best = max(rest, key=lambda i: (rel[i], -i))
+        else:
+            best = max(rest, key=lambda i: (lam * rel[i] - (1 - lam) * max(float(sim[i, j]) for j in chosen), -i))
+        chosen.append(best)
+        rest.remove(best)
+    return [hits[i] for i in chosen] + [hits[i] for i in rest]
+
+
 class BookIndex:
     def __init__(self, catalogue: Catalogue, encoder, index_dir: Path):
         self.catalogue = catalogue

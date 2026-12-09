@@ -36,3 +36,9 @@ class Settings:
     implicit_weight: float = 0.5   # weight added when the user opens a book's details
     explicit_weight: float = 2.0   # weight for an explicitly stated preference
 
+    # Result diversification (L6): maximal marginal relevance over a candidate pool. Off by default.
+    diversify: bool = field(default_factory=lambda: _env("BF_DIVERSIFY", "0").strip().lower() in {"1", "true", "yes", "on"})
+    mmr_lambda: float = field(default_factory=lambda: float(_env("BF_MMR_LAMBDA", "0.7")))  # 1.0 = pure relevance
+    mmr_pool: int = 10             # candidates considered when diversifying
+    mmr_min_ratio: float = 0.5     # only candidates scoring >= this share of the best score take part (no filler)
+

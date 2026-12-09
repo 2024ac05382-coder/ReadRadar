@@ -17,7 +17,7 @@ from pathlib import Path
 from . import responder
 from .catalogue import Catalogue
 from .config import Settings
-from .index import BookIndex, Filters, Hit, RetrievalError
+from .index import BookIndex, Filters, Hit, RetrievalError, mmr_select
 from .memory import PreferenceStore, Profile, SessionState
 from .nlu import NLU, Parse, Slots
 from .validation import validate_hits, validate_input
@@ -39,6 +39,7 @@ class BookFinderAgent:
         self.store = store
         self.user_id = user_id
         self.log_path = Path(log_path) if log_path else None
+        self.last_trace: dict = {}      # trace record of the most recent turn (shown in the UI / --show-trace)
         self._build_nlu()
         self.new_session()
 
@@ -76,7 +77,9 @@ class BookFinderAgent:
             self.state.add_turn("bot", reply.text)
         latency = (time.perf_counter() - t0) * 1000
         reply.data["latency_ms"] = round(latency, 1)
-        self._log(text, parse, reply, trace, latency)
+        rec = self._record(text, parse, reply, trace, latency)
+        self.last_trace = json.loads(json.dumps(rec, default=str))
+        self._log(rec)
         return reply
 
     def _decide(self, p: Parse, trace: dict) -> Reply:
@@ -236,6 +239,8 @@ class BookFinderAgent:
                              "clarify_topic")
 
         window = max(self.s.top_k, self.s.ambiguity_window)
+        if self.s.diversify:
+            window = max(window, self.s.mmr_pool)   # a larger candidate pool for MMR
         hits = self.index.search(query, k=window, filters=filters)
         trace["retrieval"] = {"query": query, "filters": filters.to_dict(),
                               "raw_hits": [(h.book.book_id, round(h.score, 3)) for h in hits]}
@@ -288,8 +293,36 @@ class BookFinderAgent:
                              "clarify_genre", {"options": options, "spread": round(spread, 3)})
         return self._answer(hits, tokens, prof, trace, preface)
 
+    def _diversify(self, hits: list[Hit], trace: dict) -> list[Hit]:
+        """Optional MMR re-ordering of the candidate pool (settings.diversify). Never changes which books are
+        eligible, only the order, and falls back to the plain order if anything goes wrong."""
+        if not self.s.diversify or len(hits) <= self.s.top_k:
+            return hits
+        # Plain MMR would happily promote an irrelevant book just because it is unlike the others, so only
+        # candidates that are reasonably relevant (>= mmr_min_ratio of the best score) take part.
+        floor = self.s.mmr_min_ratio * max(h.final for h in hits)
+        pool = [h for h in hits if h.final >= floor]
+        if len(pool) <= self.s.top_k:
+            return hits
+        rest = [h for h in hits if h.final < floor]
+        try:
+            vecs = self.index.encoder.encode([h.book.index_text() for h in pool])
+            ordered = mmr_select(pool, vecs, self.s.top_k, self.s.mmr_lambda) + rest
+        except Exception as exc:  # keep answering with the relevance order
+            trace["diversify_error"] = str(exc)
+            return hits
+        before = [h.book.book_id for h in hits[: self.s.top_k]]
+        after = [h.book.book_id for h in ordered[: self.s.top_k]]
+        if before != after:
+            for h in ordered[: self.s.top_k]:
+                if h.book.book_id not in before:
+                    h.reasons.append("adds variety to the list")
+            trace["diversified"] = {"lambda": self.s.mmr_lambda, "before": before, "after": after}
+        return ordered
+
     def _answer(self, hits: list[Hit], tokens: list[str], prof: Profile, trace: dict, preface: str,
                 action: str = "recommend") -> Reply:
+        hits = self._diversify(hits, trace)
         f = self.state.last_filters
         if not (f and (f.genres or f.authors)) and hits:
             # with no hard genre/author filter, label hits far below the best one as weak
@@ -307,8 +340,11 @@ class BookFinderAgent:
         if trace.get("retrieval") is not None:
             trace["retrieval"]["final"] = [(h.book.book_id, round(h.score, 3), round(h.boost, 3), h.weak)
                                            for h in final]
+        rows = [{"book_id": h.book.book_id, "title": h.book.title, "author": h.book.author, "genre": h.book.genre,
+                 "year": h.book.year, "pages": h.book.pages, "score": round(h.score, 3), "boost": round(h.boost, 3),
+                 "final": round(h.final, 3), "weak": h.weak, "reasons": responder.explain(h, tokens)} for h in final]
         return Reply(responder.results(final, tokens, preface), action,
-                     {"results": self.state.last_results})
+                     {"results": self.state.last_results, "hits": rows})
 
     def _refine(self, p: Parse, trace: dict) -> Reply:
         sl = p.slots
@@ -427,11 +463,9 @@ class BookFinderAgent:
         return None
 
     # ------------------------------------------------------------------ logging
-    def _log(self, text, parse: Parse | None, reply: Reply, trace: dict, latency: float) -> None:
-        if not self.log_path:
-            return
-        self.log_path.parent.mkdir(parents=True, exist_ok=True)
-        rec = {
+    def _record(self, text, parse: Parse | None, reply: Reply, trace: dict, latency: float) -> dict:
+        """One JSON-friendly record per turn: used for the JSONL log, `last_trace` and the UI trace panel."""
+        return {
             "ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "session": self.session_id, "user": self.user_id,
             "turn": self.state.turn, "input": text, "encoder": self.index.encoder.name,
             "intent": parse.intent if parse else None,
@@ -439,10 +473,15 @@ class BookFinderAgent:
             "content_tokens": parse.content_tokens if parse else None,
             "action": reply.action, "retrieval": trace.get("retrieval"),
             "memory_reads": trace.get("memory_reads"), "memory_writes": trace.get("memory_writes"),
-            "output_validation": trace.get("output_validation"),
+            "output_validation": trace.get("output_validation"), "diversified": trace.get("diversified"),
             "state_after": _jsonable(self.state.snapshot()), "latency_ms": round(latency, 1),
             "response": reply.text,
         }
+
+    def _log(self, rec: dict) -> None:
+        if not self.log_path:
+            return
+        self.log_path.parent.mkdir(parents=True, exist_ok=True)
         with open(self.log_path, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(rec, default=str) + "\n")
 
