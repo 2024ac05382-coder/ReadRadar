@@ -26,6 +26,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--rebuild-index", action="store_true", help="force re-embedding the catalogue")
     ap.add_argument("--reset-user", action="store_true", help="delete this user's saved preferences first")
     ap.add_argument("--log", type=Path, help="JSONL trace log path (default logs/conversation.jsonl)")
+    ap.add_argument("--diversify", action="store_true", help="re-rank results with MMR so they are more varied")
+    ap.add_argument("--show-trace", action="store_true",
+                    help="after each reply print the trace: intent, slots, retrieval hits, memory reads/writes")
     ap.add_argument("--verbose", action="store_true")
     args = ap.parse_args(argv)
 
@@ -38,6 +41,8 @@ def main(argv: list[str] | None = None) -> int:
         s.encoder = args.encoder
     if args.catalogue:
         s.catalogue_path = args.catalogue; s.index_dir = s.index_dir / args.catalogue.stem
+    if args.diversify:
+        s.diversify = True
     agent = build_agent(args.user, s, rebuild=args.rebuild_index, log_path=args.log or s.log_path)
     if args.reset_user:
         agent.store.forget(args.user)
@@ -58,7 +63,7 @@ def main(argv: list[str] | None = None) -> int:
             if line.strip() == "::reset_user":
                 agent.store.forget(args.user)
                 continue
-            turn(agent, line.rstrip("\n"))
+            turn(agent, line.rstrip("\n"), show_trace=args.show_trace)
         return 0
 
     while True:
@@ -67,7 +72,7 @@ def main(argv: list[str] | None = None) -> int:
         except (EOFError, KeyboardInterrupt):
             print()
             break
-        reply = turn(agent, text, echo=False)
+        reply = turn(agent, text, echo=False, show_trace=args.show_trace)
         if reply.action == "quit":
             break
     return 0
@@ -93,12 +98,29 @@ def ask_username() -> str:
         print("Please use only letters, numbers, '_' or '-' (max 32 characters).")
 
 
-def turn(agent, text: str, echo: bool = True):
+def format_trace(trace: dict) -> str:
+    """Compact, readable view of the last turn's trace (what the CLI prints with --show-trace)."""
+    retrieval = trace.get("retrieval") or {}
+    parts = [f"intent={trace.get('intent')}", f"slots={trace.get('slots')}"]
+    if retrieval:
+        parts.append(f"query={retrieval.get('query')!r} filters={retrieval.get('filters')}")
+        parts.append(f"raw_hits={retrieval.get('raw_hits')}")
+    parts.append(f"memory_reads={trace.get('memory_reads')}")
+    parts.append(f"memory_writes={trace.get('memory_writes')}")
+    if trace.get("diversified"):
+        parts.append(f"diversified={trace['diversified']}")
+    return "\n".join("     trace> " + p for p in parts)
+
+
+def turn(agent, text: str, echo: bool = True, show_trace: bool = False):
     if echo:
         print(f"You: {text}")
     reply = agent.handle(text)
     print(f"Bot: {reply.text}")
-    print(f"     <action={reply.action} | {reply.data.get('latency_ms')} ms>\n")
+    print(f"     <action={reply.action} | {reply.data.get('latency_ms')} ms>")
+    if show_trace:
+        print(format_trace(agent.last_trace))
+    print()
     return reply
 
 
