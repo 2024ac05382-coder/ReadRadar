@@ -124,9 +124,10 @@ Useful commands inside the chat: `more`, `tell me about #2`, `only after 2020`, 
 
 ## Tests and evidence
 ```bash
-python -m pytest -v                                     # 28 tests: use cases, negative/edge, units
+python -m pytest -v                                     # use cases, negative/edge, units, memory, index
 python scripts/run_scenarios.py                         # regenerates evidence/transcripts + logs
 python scripts/eval_retrieval.py --out evidence/retrieval_eval.md   # Hit@1/Hit@3/MRR on 32 queries
+python scripts/eval_memory.py --out evidence/memory_eval.md          # personalisation lift + dislike compliance (L5)
 ```
 See `evidence/README.md`. Each evidence file states which encoder produced it.
 
