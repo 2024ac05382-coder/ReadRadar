@@ -11,7 +11,7 @@ Conversational AI (S1-26_AIMLCZG521) - Assignment 1, Phase I - **Group 106** (pr
 
 - Technical report (PDF): [`report/`](report/)
 - Contribution matrix and AI-use declarations: [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md)
-- Microsoft Stream demonstration (all members, about 12 minutes): [watch the recording](https://wilpbitspilaniacin0-my.sharepoint.com/:v:/g/personal/2024ac05382_wilp_bits-pilani_ac_in/IQDIev2E2i7JQ5gkX1D7F1I3AZmsp5oUPjh5REGAjBBt4SA?e=eHKezy&nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJTdHJlYW1XZWJBcHAiLCJyZWZlcnJhbFZpZXciOiJTaGFyZURpYWxvZy1MaW5rIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXcifX0%3D) (also in [`STREAM_LINK.txt`](STREAM_LINK.txt))
+- Microsoft Stream demonstration (all members): [watch the recording](https://wilpbitspilaniacin0-my.sharepoint.com/:v:/g/personal/2024ac05382_wilp_bits-pilani_ac_in/IQDIev2E2i7JQ5gkX1D7F1I3AZmsp5oUPjh5REGAjBBt4SA?e=eHKezy&nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJTdHJlYW1XZWJBcHAiLCJyZWZlcnJhbFZpZXciOiJTaGFyZURpYWxvZy1MaW5rIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXcifX0%3D) (also in [`STREAM_LINK.txt`](STREAM_LINK.txt))
 - Phase tag: `assignment-1`
 
 A conversational assistant (command line and browser UI) that searches a library catalogue **by meaning**,
@@ -65,7 +65,7 @@ user text -> validate_input -> NLU.parse (intent, slots) -> orchestrator
 
 ## Setup
 ```bash
-git clone <repo-url> && cd bookfinder
+git clone https://github.com/2024ac05382-coder/ReadRadar.git && cd ReadRadar
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt                          # or requirements-offline.txt
 pip install -e .                                         # optional; otherwise use PYTHONPATH=src
@@ -107,7 +107,7 @@ python -m bookfinder.web --catalogue tests/fixtures/books.csv --encoder minilm  
 ```
 Enter a username (saved preferences follow it), then chat. "Switch user" returns to the login box.
 Next to the chat the page shows:
-- **Last results**: the latest answer as a table (title, author, genre, year, pages, match score, why).
+- **Last results**: the latest answer as cards (title, author, genre, match bar, why).
 - **What I remember about you**: the saved likes and dislikes, with *Remove selected* (one preference) and
   *Forget everything*.
 - **Trace of the last turn**: intent, slots, retrieval hits and memory reads/writes for that turn.
@@ -166,7 +166,7 @@ changes or the index file is corrupt, it is rebuilt automatically.
 ```text
 You: a cozy whodunit on a tea plantation
 Bot: Here's what I found:
-1. Poison in the Tea Garden - Anjali Menon (Mystery, 2020, 276 pp)  [match 0.53]
+1. Poison in the Tea Garden - Anjali Menon (Mystery, 2020, 276 pp)  [match 0.64]
    why: mentions 'cozy', 'tea'
 ...
 You: suggest me a good book
@@ -205,7 +205,7 @@ runs the demo, the tests and the web UI. The UI cell does not create a public li
 src/bookfinder/   config, catalogue, api_source, embedder, index, memory, nlu, dialogue, responder, validation, cli, app, web
 tests/fixtures/   books.csv: 60 synthetic books used only by tests/evidence scripts (the app itself uses the live API)
 scenarios/        scripted conversations for the use cases (UC1-UC6, NEG)
-tests/            pytest suite (T01-T07, N01-N09, unit tests)
+tests/            pytest suite, 116 tests (T01-T07, N01-N09, units, memory, index, MMR, web)
 eval/             labelled retrieval queries
 scripts/          run_scenarios.py, eval_retrieval.py, eval_memory.py, eval_diversity.py, compare_encoders.py
 docs/             architecture figure, decision flow (.dot source, .png, .svg), cross-module review notes
@@ -217,7 +217,7 @@ report/           technical report PDF
 - Rule-based NLU: unusual phrasings of follow-ups (e.g. "the one about the witch") are not resolved.
 - Similarity thresholds (low confidence, ambiguity) are per-encoder constants calibrated on a
   60-book catalogue; they need re-tuning for a larger catalogue.
-- The offline fallback encoder needs some word overlap; pure paraphrases (Hit@3 6/8) are weaker than with MiniLM.
+- The offline fallback encoder needs some word overlap; pure paraphrases are weaker than with MiniLM (MiniLM: Hit@3 8/8 on the paraphrase queries).
 - English only; no reservations (out of scope; planned for Phase II with hybrid BM25 + vector search).
 - One user per session in both interfaces; the SQLite store is not designed for concurrent writers.
 
