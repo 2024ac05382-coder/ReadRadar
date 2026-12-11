@@ -1,19 +1,24 @@
-# Contribution matrix (fill in before submission)
+# Contribution matrix - Group 106, P09 Semantic Library Book Finder
 
-Suggested split into four meaningful technical areas. Each member commits their own files
-from their own GitHub account, so `git log --author` matches this table. Replace every `[ ]`.
+Each member committed from their own GitHub account, so `git log --author` matches this table.
+Video timestamps refer to the combined Microsoft Stream recording:
 
-| Member | Reg. No. | Technical responsibility | Source files / functions | Tests owned | Cross-module review | Commit IDs | Video (mm:ss-mm:ss) | Challenge resolved |
-|---|---|---|---|---|---|---|---|---|
-| 1 [ ] | [ ] | Input processing & NLU (L1-L3): validation, intents, slots, negation, fuzzy author match | `nlu.py` (`NLU.parse`, `_genres`, `_authors`, `_numbers`), `validation.py` (`validate_input`) | `test_units.py` (NLU), N01, N02 | reviews `dialogue.py` | [ ] | [ ] | e.g. "not horror" was read as a request for horror -> negation window before slot match |
-| 2 [ ] | [ ] | Semantic retrieval (L6): catalogue, encoders, FAISS index, retrieval evaluation | `catalogue.py`, `embedder.py` (`MiniLMEncoder`, `SpacyVectorEncoder`), `index.py` (`BookIndex`, `Filters`), `scripts/eval_retrieval.py`, `data/books.csv` | T01, T07, N04, N07 | reviews `memory.py` | [ ] | [ ] | e.g. offline vectors ranked short children's books top -> SIF weighting + TF-IDF blend |
-| 3 [ ] | [ ] | Memory (L5): session state, SQLite preference store, personalised re-ranking, dislike filtering | `memory.py` (`SessionState`, `PreferenceStore`, `Profile`), `dialogue.py` (`_personalise`, `_set_pref`, `_details` memory writes) | T04, T06, N09, implicit/explicit unit test | reviews `index.py` | [ ] | [ ] | e.g. implicit interest overwrote an explicit dislike -> polarity check in `add_implicit` |
-| 4 [ ] | [ ] | Dialogue orchestration & integration: goal/action loop, clarification policy, responder, CLI, logging, scenarios | `dialogue.py` (`handle`, `_decide`, `_run`, `_refine`, `_more`, `_resolve_pending`), `responder.py`, `cli.py`, `app.py`, `scripts/run_scenarios.py` | T02, T03, T05, N03, N05, N06, N08 | reviews `nlu.py` | [ ] | [ ] | e.g. "more" after the last page wiped the result list -> state restored on exhaustion |
+https://wilpbitspilaniacin0-my.sharepoint.com/:v:/g/personal/2024ac05382_wilp_bits-pilani_ac_in/IQDIev2E2i7JQ5gkX1D7F1I3AZmsp5oUPjh5REGAjBBt4SA?e=eHKezy&nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJTdHJlYW1XZWJBcHAiLCJyZWZlcnJhbFZpZXciOiJTaGFyZURpYWxvZy1MaW5rIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXcifX0%3D
+
+Note: Deepak Kumar (2025AA05261) has no commits under his own GitHub account; his row records the areas the group states he contributed to.
+
+| Member | Reg. No. | Technical responsibility | Source files / functions | Tests owned | Commit IDs | Video (mm:ss) | Challenge resolved |
+|---|---|---|---|---|---|---|---|
+| Hareesh Kumar | 2024AC05382 | Base system and retrieval/data layer (L1-L3, L6): NLU, dialogue orchestrator, encoders, FAISS index, validation, responder, CLI, live book-API data source | src/bookfinder/{nlu,dialogue,embedder,index,catalogue,validation,responder,cli,config,app,api_source}.py; scripts/run_scenarios.py, eval_retrieval.py; tests/test_use_cases.py, test_negative_edge.py, test_units.py; docs/* | base suite: T01-T07, N01-N09 (original versions) | effe099, 71c9d87, 3f6f37c, f28dc2e, 5219f59, fef4fa9, 22558fd, d91b817, e33d2f8, da687cb | 01:00-06:00: overall architecture, startup, live book API, input validation | Replacing the stored 60-book CSV with a live book API (commit fef4fa9, api_source.py). The API only supports keyword search and its Goodreads tags do not match our genre list, so genre tags are mapped onto the 12 base genres (first match wins), up to 100 keyword candidates are fetched per query, and the encoder re-ranks them by cosine similarity. Failed or slow requests are retried and then reported as a RetrievalError, so the dialogue answers with a recoverable message instead of crashing. |
+| Anandhalakshmi PA | 2025AA05683 | L5 Memory quality and evaluation: memory test suite, T06 bug fixes, per-preference withdrawal, index review and staleness fix, memory and retrieval experiments, MiniLM evidence regeneration | src/bookfinder/memory.py (`PreferenceStore.remove`), dialogue.py (`_refine`, `_resolve_pending`, `_unset_pref`), nlu.py (`UNSET_CUE`), index.py (`load_or_build`); scripts/eval_memory.py, compare_encoders.py; tests/test_memory.py, test_index.py, test_eval_metrics.py; docs/review_index.md | T04, T06, T06b, N09, memory and index tests; full-suite Colab run (116 passed) | aba1fab, bf0395c, 875b30e, c7488e2, 2bfa886, d67be8e, 6967149, d8199a1, 7996ff0, 6352d9d, 31e6aba, 09442a7, ee2f3df, 59c7a6c, 4cc4cee, 119ff14 | 11:00-16:30: memory enhancements, test modules (116 passed), scenarios UC1-UC6 | T06 failed in two code paths (refinement and clarification answer); found that a remembered dislike travels inside pending filters; fixed and covered with T06b. Also found that the index silently reused vectors after a model change. |
+| Sriram Mahesh | 2025AA05682 | Web UI and result diversification: MMR re-ranking with a relevance floor, structured results and trace, web UI (cards, memory panel, trace, diversify switch), CLI flags, diversity evaluation, UI bug fixes | src/bookfinder/web.py; index.py (`mmr_select`); dialogue.py (`_diversify`, `last_trace`); responder.py (`explain`); cli.py (`--diversify`, `--show-trace`); scripts/eval_diversity.py; tests/test_mmr.py, test_web.py | MMR and web-handler tests | 8f8ad41, 36371cd, 6864ce1, f6fcaa7, 6e87b38, 563e951, d44696b, 34933e9 | 06:00-11:00: web UI, memory demo, MMR diversification, SQLite thread fix | Unrestricted MMR promoted irrelevant filler books, so candidates are restricted to those scoring at least half of the best; the web UI crashed on a cross-thread SQLite use; plural genre names were missed. |
+| Deepak Kumar | 2025AA05261 | Brainstorming Overall Architecture and Design, Unit and Functional testing, Report generation. | src/bookfinder/{nlu,dialogue,embedder,index,catalogue,validation,responder,cli,config,app,api_source}.py; scripts/run_scenarios.py,, test_units.py; docs/* | testing |  |  | Understanding and deriving the architecture on the Memory and Debugging. |
 
 ## Individual AI-use declarations
-Each member: tool(s) used, for what, which parts were generated or adapted, and what you changed, tested and verified.
 
-- Member 1: [ ]
-- Member 2: [ ]
-- Member 3: [ ]
-- Member 4: [ ]
+Tool(s) used, purpose, parts assisted or generated, and what each member changed, tested and verified.
+
+- **Anandhalakshmi PA**: Claude. Debugging the failing T06 test and the underlying clarification-answer path; writing the memory, index and evaluation-metric tests. Design and architecture assistance. Verified: 
+- **Sriram Mahesh**: Claude. Drafting MMR diversification, structured results and trace, the web UI (including the Material dark theme), CLI flags and the diversity evaluation script; fixing the SQLite thread error and plural genre aliases found during UI testing. Verified: 
+- **Hareesh Kumar**: Copilot. Assistance while writing parts of the base system and the live book-API data source, and while editing notebook descriptions. Design and Architecture assistance. Verified: 
+- **Deepak Kumar**: Copilot. Assistance with design development and debugging and overall implementation hiccups. Verified: 
