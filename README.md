@@ -1,8 +1,20 @@
 # Semantic Library Book Finder (P9)
 
-Conversational AI (S1-26_AIMLCZG521) - Assignment 1, Phase I - Group `<ID>`
+Conversational AI (S1-26_AIMLCZG521) - Assignment 1, Phase I - **Group 106** (project P09; 22,008 mod 50 = 8, so P09)
 
-A command-line conversational assistant that searches a library catalogue **by meaning**,
+| Member | Registration No. |
+|---|---|
+| Anandhalakshmi PA | 2025AA05683 |
+| Sriram Mahesh | 2025AA05682 |
+| Hareesh Kumar (repository owner) | 2024AC05382 |
+| Deepak Kumar | 2025AA05261 |
+
+- Technical report (PDF): [`report/`](report/)
+- Contribution matrix and AI-use declarations: [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md)
+- Microsoft Stream demonstration: [`STREAM_LINK.txt`](STREAM_LINK.txt)
+- Phase tag: `assignment-1`
+
+A conversational assistant (command line and browser UI) that searches a library catalogue **by meaning**,
 **asks clarifying questions** when a request is vague or ambiguous, and **remembers each user's
 preferred genres and authors** across sessions.
 
@@ -33,7 +45,7 @@ flowchart TD
 
 ## Architecture
 
-![architecture](docs/architecture.png)
+![architecture](docs/architecture_final.png)
 
 Per-turn decision flow, showing where state is read and written: [docs/decision_flow.png](docs/decision_flow.png)
 
@@ -101,6 +113,22 @@ Next to the chat the page shows:
 - **Trace of the last turn**: intent, slots, retrieval hits and memory reads/writes for that turn.
 - **Diversify results (MMR)**: a per-user switch (see below).
 
+#### Screenshots (real run with the MiniLM encoder; the badge in each shot reads `minilm`)
+
+| | |
+|---|---|
+| ![login](evidence/ui/login.png)<br>Login: a username keeps your preferences between sessions. | ![landing](evidence/ui/landing_page.png)<br>Signed in: encoder and data source badges, empty memory panel, variety switch. |
+| ![likes](evidence/ui/likes.png)<br>"I love Science Fiction" is stored as a like with weight 2.0 and shown in the memory panel. | ![query](evidence/ui/query_1.png)<br>A recommendation that uses the stored like (each result says why). |
+| ![details](evidence/ui/query_2.png)<br>Asking about a book writes a small implicit preference (author weight 0.5). | ![memory](evidence/ui/memory.png)<br>"What do you remember about me?" lists the stored likes with their weights. |
+
+![results](evidence/ui/extras.png)
+
+Result cards (title, author, genre, match bar, reason), the example prompts and the collapsed trace panel.
+
+#### Run in the lab environment
+The full test suite and the notebook were also run on the course lab environment (116 passed):
+[run 1](evidence/lab_run/lab_run_1.png), [run 2](evidence/lab_run/lab_run_2.png), [run 3](evidence/lab_run/lab_run_3.png).
+
 ### Result diversification (MMR, optional)
 By default results are ranked by relevance only, which can put near-duplicates side by side (for example two
 books by the same author). With `--diversify` (or `BF_DIVERSIFY=1`, or the switch in the web UI) the top candidates are
@@ -144,23 +172,36 @@ Useful commands inside the chat: `more`, `tell me about #2`, `only after 2020`, 
 
 ## Tests and evidence
 ```bash
-python -m pytest -v                                     # use cases, negative/edge, units, memory, index
+python -m pytest -v                                     # 116 tests: use cases, negative/edge, units, memory, index, MMR, web
 python scripts/run_scenarios.py                         # regenerates evidence/transcripts + logs
 python scripts/eval_retrieval.py --out evidence/retrieval_eval.md   # Hit@1/Hit@3/MRR on 32 queries
 python scripts/eval_memory.py --out evidence/memory_eval.md          # personalisation lift + dislike compliance (L5)
+python scripts/eval_diversity.py --out evidence/diversity_eval.md    # MMR on/off (optional diversification)
 ```
 See `evidence/README.md`. Each evidence file states which encoder produced it.
 
+| Evidence (MiniLM, 60-book fixture) | Result | File |
+|---|---|---|
+| Full test suite | 116 passed | `evidence/test_results.txt`, `.xml` |
+| Retrieval, 32 labelled queries | Hit@1 = Hit@3 = MRR = 0.97, median latency about 79 ms | `evidence/retrieval_eval.md` |
+| Memory personalisation | lift 0.08 to 0.17; 0 disliked-genre books in 430 answers | `evidence/memory_eval.md` |
+| MMR on versus off | Hit@3 0.97 / 0.97; distinct authors 2.50 / 2.53; similarity 0.319 / 0.307 | `evidence/diversity_eval.md` |
+| Six executed scenarios (UC1-UC6) plus edge inputs | unedited transcripts | `evidence/transcripts/`, `evidence/SCENARIO_SUMMARY.md` |
+
+### Colab notebook
+`Group_106_AIMLCZG521_A1_PhaseI_Notebook_v2.ipynb` recreates the package from the repository files (`%%writefile` cells),
+runs the demo, the tests and the web UI. The UI cell does not create a public link.
+
 ## Repository layout
 ```
-src/bookfinder/   config, catalogue, embedder, index, memory, nlu, dialogue, responder, validation, cli, app
+src/bookfinder/   config, catalogue, api_source, embedder, index, memory, nlu, dialogue, responder, validation, cli, app, web
 tests/fixtures/   books.csv: 60 synthetic books used only by tests/evidence scripts (the app itself uses the live API)
 scenarios/        scripted conversations for the use cases (UC1-UC6, NEG)
 tests/            pytest suite (T01-T07, N01-N09, unit tests)
 eval/             labelled retrieval queries
-scripts/          run_scenarios.py, eval_retrieval.py
-docs/             architecture diagrams (.dot source, .png, .svg)
-evidence/         generated transcripts, logs, test results, retrieval evaluation
+scripts/          run_scenarios.py, eval_retrieval.py, eval_memory.py, eval_diversity.py, compare_encoders.py
+docs/             architecture figure, decision flow (.dot source, .png, .svg), cross-module review notes
+evidence/         transcripts, logs, test results, evaluations, ui/ and lab_run/ screenshots
 report/           technical report PDF
 ```
 
@@ -170,11 +211,12 @@ report/           technical report PDF
   60-book catalogue; they need re-tuning for a larger catalogue.
 - The offline fallback encoder needs some word overlap; pure paraphrases (Hit@3 6/8) are weaker than with MiniLM.
 - English only; no reservations (out of scope; planned for Phase II with hybrid BM25 + vector search).
-- Single-user CLI; the SQLite store is not designed for concurrent writers.
+- One user per session in both interfaces; the SQLite store is not designed for concurrent writers.
 
 ## Team ownership
 See `CONTRIBUTIONS.md`.
 
 ## Data and safety
-All catalogue entries are synthetic. No personal data, credentials or external actions.
+The test and evidence catalogue (`tests/fixtures/books.csv`) is synthetic. The default live mode reads a public
+book dataset through its search API. No personal data, credentials or external actions.
 Memory stores only genre/author preferences under a user-chosen id; `forget my preferences` deletes them.
