@@ -4,3 +4,10 @@ logs/
 __pycache__/
 .venv/
 *.sqlite
+
+# Word lock/temp files
+~$*
+*.tmp
+
+# Build artefacts
+src/bookfinder.egg-info/
