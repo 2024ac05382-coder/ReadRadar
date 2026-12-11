@@ -11,7 +11,7 @@ Conversational AI (S1-26_AIMLCZG521) - Assignment 1, Phase I - **Group 106** (pr
 
 - Technical report (PDF): [`report/`](report/)
 - Contribution matrix and AI-use declarations: [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md)
-- Microsoft Stream demonstration: [`STREAM_LINK.txt`](STREAM_LINK.txt)
+- Microsoft Stream demonstration (all members, about 12 minutes): [watch the recording](https://wilpbitspilaniacin0-my.sharepoint.com/:v:/g/personal/2024ac05382_wilp_bits-pilani_ac_in/IQDIev2E2i7JQ5gkX1D7F1I3AZmsp5oUPjh5REGAjBBt4SA?e=eHKezy&nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJTdHJlYW1XZWJBcHAiLCJyZWZlcnJhbFZpZXciOiJTaGFyZURpYWxvZy1MaW5rIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXcifX0%3D) (also in [`STREAM_LINK.txt`](STREAM_LINK.txt))
 - Phase tag: `assignment-1`
 
 A conversational assistant (command line and browser UI) that searches a library catalogue **by meaning**,
@@ -126,8 +126,16 @@ Next to the chat the page shows:
 Result cards (title, author, genre, match bar, reason), the example prompts and the collapsed trace panel.
 
 #### Run in the lab environment
-The full test suite and the notebook were also run on the course lab environment (116 passed):
-[run 1](evidence/lab_run/lab_run_1.png), [run 2](evidence/lab_run/lab_run_2.png), [run 3](evidence/lab_run/lab_run_3.png).
+The full test suite and the notebook were also run on the course lab environment (Prayogshala, JupyterLab).
+
+![lab run: chat](evidence/lab_run/lab_run_1.png)
+Chat session from the notebook (a science fiction query, then `quit`).
+
+![lab run: notebook](evidence/lab_run/lab_run_2.png)
+The notebook overview with the architecture and flow.
+
+![lab run: tests](evidence/lab_run/lab_run_3.png)
+Test cell: **116 passed**, followed by the retrieval evaluation (Hit@1 = Hit@3 = 0.97).
 
 ### Result diversification (MMR, optional)
 By default results are ranked by relevance only, which can put near-duplicates side by side (for example two
